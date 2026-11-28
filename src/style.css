@@ -2354,3 +2354,25 @@
 @media(max-width:700px){
   .schedule-day{min-height:420px}
 }
+
+
+/* Sidebar support shortcut and social links */
+.sidebar-brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 8px 28px 12px}
+.sidebar>.sidebar-brand-row .wordmark{padding:0;letter-spacing:.2em}
+.support-trigger{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);transition:background .18s,border-color .18s,color .18s}
+.support-trigger:hover{background:var(--green);border-color:var(--green);color:#fff}
+.support-trigger svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.support-overlay{position:fixed;inset:0;z-index:1000;background:rgba(5,9,12,.66);backdrop-filter:blur(5px);display:grid;place-items:center;padding:18px}
+.support-dialog{position:relative;width:min(100%,390px);padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.support-dialog h2{font:800 23px Manrope,sans-serif;letter-spacing:-.04em;margin:0 0 8px}
+.support-dialog>.muted{font-size:13px;margin:0 0 22px}
+.support-close{position:absolute;right:15px;top:14px;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--soft);color:var(--ink);font-size:22px;line-height:1}
+.support-link{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);margin-top:10px;transition:border-color .18s,transform .18s}
+.support-link:hover{border-color:var(--green);transform:translateY(-1px)}
+.support-app-icon{width:42px;height:42px;flex:0 0 42px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.support-app-icon svg{width:25px;height:25px;fill:currentColor}
+.support-vk{background:#0077ff}.support-telegram{background:#229ed9}
+.support-link>span:nth-child(2){display:flex;flex-direction:column;gap:3px;min-width:0}
+.support-link strong{font-size:14px}.support-link small{font-size:11px;color:var(--muted)}
+.support-arrow{margin-left:auto;font-size:19px;color:var(--muted)}
+@media(max-width:760px){.sidebar-brand-row{padding-bottom:24px}.support-dialog{padding:24px}}
