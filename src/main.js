@@ -1402,6 +1402,30 @@ function scheduleLessonCard(lesson, startIndex, span) {
     '</article>';
 }
 
+function nextScheduleDayDate(weekNumber, weekday, lessons) {
+  const now = new Date();
+  const todayWeekday = ((now.getDay() + 6) % 7) + 1;
+  let firstOffset = 0;
+  if (todayWeekday === weekday) {
+    const dayLessons = lessons.filter(item => Number(item.weekNumber) === weekNumber && Number(item.weekday) === weekday);
+    const latestEnd = dayLessons.reduce((latest, item) => {
+      const value = timeToMinutes(item.endsAt || item.startsAt);
+      return value === null ? latest : Math.max(latest, value);
+    }, -1);
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    if (latestEnd >= 0 && currentMinutes >= latestEnd) firstOffset = 1;
+  }
+  for (let offset = firstOffset; offset <= 21; offset++) {
+    const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+    const candidateWeekday = ((candidate.getDay() + 6) % 7) + 1;
+    if (candidateWeekday !== weekday) continue;
+    const iso = localDateParts(candidate).iso;
+    if (lessonWeekFor(iso) !== Number(weekNumber)) continue;
+    return candidate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  }
+  return '';
+}
+
 function renderScheduleDay(weekNumber, weekday, todayInfo, tomorrowInfo) {
   const names = ['','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
   const lessons = state.lessons
@@ -1476,8 +1500,11 @@ function renderScheduleDay(weekNumber, weekday, todayInfo, tomorrowInfo) {
     : (tomorrowInfo.weekNumber === weekNumber && tomorrowInfo.weekday === weekday ? ' is-tomorrow' : '');
   const badge = dateClass.includes('is-today') ? '<span class="day-badge today-badge">Сегодня</span>'
     : (dateClass.includes('is-tomorrow') ? '<span class="day-badge tomorrow-badge">Завтра</span>' : '');
+  const scheduleDateLabel = nextScheduleDayDate(weekNumber, weekday, state.lessons);
   return '<article class="schedule-day' + dateClass + '">' +
-    '<header class="schedule-day-header"><strong>' + names[weekday] + '</strong>' + badge + '</header>' +
+    '<header class="schedule-day-header"><div class="schedule-day-heading"><strong>' + names[weekday] + '</strong>' +
+    (scheduleDateLabel ? '<small class="schedule-day-date">' + esc(scheduleDateLabel) + '</small>' : '') +
+    '</div>' + badge + '</header>' +
     '<div class="schedule-slots" style="grid-template-rows:repeat(' + schedulePeriods.length + ',minmax(0,1fr))">' + slotMarkup.join('') + '</div>' +
     (outside.length ? '<div class="schedule-unplaced">' + outside.map(item => scheduleLessonCard(item, 0, 1)).join('') + '</div>' : '') +
     '</article>';
