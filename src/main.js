@@ -36,6 +36,9 @@ const mondayOf = value => {
 const groupCollection = name => collection(db, 'groups', state.group.id, name);
 const groupDocument = (name, id) => doc(db, 'groups', state.group.id, name, id);
 
+const attendanceExcludedUserIds = new Set(['5394ec65-4ea6-4e32-b08b-0f4471d0b8fd']);
+const isAttendanceExcludedMember = member => attendanceExcludedUserIds.has(member?.id || member?.userId);
+
 const state = {
   user: null,
   profile: null,
@@ -1372,9 +1375,8 @@ function renderAttendanceRoster(lesson, partKey = null) {
   const parts = attendanceParts(lesson);
   const part = parts.find(item => item.partKey === partKey) || parts[0];
   partKey = part?.partKey ?? null;
-  const excludedMemberIds = new Set(['5394ec65-4ea6-4e32-b08b-0f4471d0b8fd']);
   const members = state.groupMembers
-    .filter(member => !excludedMemberIds.has(member.id || member.userId))
+    .filter(member => !isAttendanceExcludedMember(member))
     .slice().sort((a,b) =>
       String(a.displayName || a.fullName || a.username || '').localeCompare(
         String(b.displayName || b.fullName || b.username || ''), 'ru', { sensitivity: 'base' }
@@ -1382,7 +1384,7 @@ function renderAttendanceRoster(lesson, partKey = null) {
     );
   const responses = attendanceMapForPart(state.attendance, lesson.id, partKey, 'userId');
   const records = attendanceMapForPart(state.attendanceRecords, lesson.id, partKey, 'studentId');
-  const missed = members.filter(member => responses.get(member.id)?.response === 'will_miss');
+  const missed = members.filter(member => responses.get(member.id || member.userId)?.response === 'will_miss');
   const counts = {
     present: members.filter(member => records.get(member.id)?.status === 'present').length,
     absent: members.filter(member => records.get(member.id)?.status === 'absent').length,
@@ -1579,7 +1581,8 @@ function renderAttendance() {
   const cards = lessons.map((lesson,index) => {
     const parts = attendanceParts(lesson);
     const partSummaries = parts.map(part => {
-      const resolved = state.groupMembers.map(member =>
+      const attendanceMembers = state.groupMembers.filter(member => !isAttendanceExcludedMember(member));
+      const resolved = attendanceMembers.map(member =>
         attendanceItemForPart(state.attendance, lesson.id, member.id || member.userId, part.partKey, 'userId')
       ).filter(Boolean);
       const attending = resolved.filter(item => item.response === 'will_attend').length;
@@ -1771,7 +1774,7 @@ async function saveOfficialAttendance(studentId, lessonId, status, partKey = nul
 
 async function markAllPresent(lessonId, partKey = null) {
   if (state.role !== 'leader') return;
-  const members = state.groupMembers || [];
+  const members = (state.groupMembers || []).filter(member => !isAttendanceExcludedMember(member));
   if (!members.length) {
     notify('В группе пока нет участников.');
     return;
@@ -1811,6 +1814,7 @@ async function markAllPresent(lessonId, partKey = null) {
 async function excuseMissedStudents(lessonId, onlyStudentId = null, partKey = null) {
   if (state.role !== 'leader') return;
   const missing = state.groupMembers
+    .filter(member => !isAttendanceExcludedMember(member))
     .map(member => {
       const userId = member.id || member.userId;
       const response = attendanceItemForPart(state.attendance, lessonId, userId, partKey, 'userId');
