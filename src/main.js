@@ -1219,13 +1219,15 @@ function renderDeadlines() {
 
 function renderOverview() {
   const pending = state.suggestions.filter(item => item.status === 'pending').length;
-  const completed = state.tasks.filter(item => state.progress.get(item.id)).length;
-  const nearestDeadline = state.tasks.find(item => item.lessonDate || item.dueDate);
+  const completed = state.tasks.filter(item => state.progress.get(item.id) === true).length;
+  // The overview highlights only homework that the current student has not completed.
+  const unfinishedTasks = state.tasks.filter(item => state.progress.get(item.id) !== true);
+  const nearestDeadline = unfinishedTasks.find(item => item.lessonDate || item.dueDate);
   const deadlineDate = nearestDeadline?.dueDate || nearestDeadline?.lessonDate;
   const deadlineDetail = nearestDeadline
     ? '<small class="muted date-stat-detail">' + esc(nearestDeadline.subject || 'Домашнее задание') +
       (nearestDeadline.title ? ' · ' + esc(nearestDeadline.title) : '') + '</small>'
-    : '';
+    : '<small class="muted date-stat-detail">Все задания выполнены</small>';
   const nextLesson = state.lessons
     .map(lesson => ({ lesson, date: nextLessonDate(lesson) }))
     .filter(item => item.date)
@@ -1253,7 +1255,8 @@ function renderOverview() {
   const welcome = '<section class="overview-welcome"><div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p><h1>' + greeting.title + ', <span class="welcome-name-inline">' + esc(displayFullName(state.profile).trim().split(/\s+/)[1] || displayFullName(state.profile).trim().split(/\s+/)[0] || '') + '</span> <span class="welcome-emoji">' + greeting.emoji + '</span></h1><p class="welcome-note">' + greeting.note + '</p></div><div class="welcome-decoration" aria-hidden="true">' + greeting.emoji + '</div><button class="btn primary" data-tab="tasks">Открыть задания <span aria-hidden="true">→</span></button></section>';
   return welcome +
     '<div class="stats"><article><small>Заданий в группе</small><strong>' + state.tasks.length + '</strong></article><article><small>Выполнено тобой</small><strong>' + completed + '</strong></article><article><small>Ближайший дедлайн</small><strong class="date-stat">' + esc(deadlineDate ? dateText(deadlineDate) : 'Нет заданий') + '</strong>' + deadlineDetail + '</article>' + moderationStat + studentLessonStat + '</div>' +
-    '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' + taskCards(state.tasks.slice(0,3)) + '</section>';
+    '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' +
+      (unfinishedTasks.length ? taskCards(unfinishedTasks.slice(0,3)) : empty('Все задания выполнены', 'Новых невыполненных домашних заданий пока нет.')) + '</section>';
 }
 
 function taskCards(items) {
