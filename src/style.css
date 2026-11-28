@@ -1760,3 +1760,25 @@
 @media(max-width:600px){
   .suggestion-image-dialog .suggestion-image-close{top:8px;right:8px;width:44px;height:44px;min-width:44px;min-height:44px;font-size:30px}
 }
+
+/* Deadline status colors must remain visible in dark appearance mode */
+:root[data-theme-mode="dark"] .deadline-calendar-panel .deadline-calendar-day.has-deadlines.has-pending{
+  background:#3b3022 !important;
+  border-color:#a8793d !important;
+  color:#ffe0ad !important;
+}
+:root[data-theme-mode="dark"] .deadline-calendar-panel .deadline-calendar-day.has-deadlines.has-pending>small{
+  color:#f0c47f !important;
+}
+:root[data-theme-mode="dark"] .deadline-calendar-panel .deadline-calendar-day.has-deadlines.all-complete{
+  background:#20372d !important;
+  border-color:#4d8969 !important;
+  color:#d0f0dc !important;
+}
+:root[data-theme-mode="dark"] .deadline-calendar-panel .deadline-calendar-day.has-deadlines.all-complete>small{
+  color:#a9dfbd !important;
+}
+:root[data-theme-mode="dark"] .deadline-calendar-panel .deadline-calendar-day.has-deadlines.today{
+  outline:2px solid var(--theme-accent);
+  outline-offset:1px;
+}
