@@ -2062,7 +2062,7 @@ async function uploadMemberAvatar(file, userId) {
   setBusy(true);
   let uploadedPath = null;
   try {
-    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' })[file.type];
+    const ext = 'webp';
     uploadedPath = state.group.id + '/' + userId + '/' + crypto.randomUUID() + '.' + ext;
     const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedPath, file, {
       cacheControl: '3600', upsert: false, contentType: file.type
