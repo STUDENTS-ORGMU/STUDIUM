@@ -564,7 +564,12 @@ async function uploadGroupMaterial(form) {
       size: file.size, fileStorage: 'supabase-storage', storagePath, createdBy: state.user.uid,
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
-    await loadWorkspace();
+    state.materials = [{
+      id: materialId, title, description, kind: 'file', fileName: file.name,
+      contentType: file.type || 'application/octet-stream', size: file.size,
+      fileStorage: 'supabase-storage', storagePath, createdBy: state.user.uid,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    }, ...state.materials];
     refreshActiveTab();
     notify('Файл добавлен в материалы группы.', 'success');
   } catch (error) {
@@ -592,13 +597,16 @@ async function addGroupMaterialLink(form) {
 
   setBusy(true);
   try {
-    await addDoc(collection(db, 'groups', state.group.id, 'materials'), {
+    const materialRef = await addDoc(collection(db, 'groups', state.group.id, 'materials'), {
       title, description, kind: 'link', externalUrl: url.href,
       createdBy: state.user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
-    notify('Ссылка добавлена в материалы группы.', 'success');
-    await loadWorkspace();
+    state.materials = [{
+      id: materialRef.id, title, description, kind: 'link', externalUrl: url.href,
+      createdBy: state.user.uid, createdAt: new Date().toISOString()
+    }, ...state.materials];
     refreshActiveTab();
+    notify('Ссылка добавлена в материалы группы.', 'success');
   } catch (error) {
     console.error('STUDIUM material link save failed:', error);
     notify(error.message || 'Не удалось сохранить ссылку. Проверь права доступа Supabase.', 'error');
@@ -635,9 +643,9 @@ async function deleteGroupMaterial(materialId) {
       await removeStoredMaterialFile(state.group.id, item.id, item.storagePath);
     }
     await deleteDoc(doc(db, 'groups', state.group.id, 'materials', materialId));
-    notify('Материал удалён.', 'success');
-    await loadWorkspace();
+    state.materials = state.materials.filter(material => material.id !== materialId);
     refreshActiveTab();
+    notify('Материал удалён.', 'success');
   } catch (error) {
     console.error('STUDIUM material delete failed:', error);
     notify(error.message || 'Не удалось удалить материал. Проверь правила доступа.', 'error');
@@ -660,12 +668,13 @@ async function submitMakeup(form) {
   if (!values.subject || !values.date) return notify('Укажи предмет и дату отработки.', 'error');
   setBusy(true);
   try {
-    await addDoc(collection(db, 'groups', state.group.id, 'makeups'), {
+    const makeup = {
       subject: String(values.subject).trim(), date: values.date, time: values.time || '',
       location: String(values.location || '').trim(), note: String(values.note || '').trim(),
-      createdAt: serverTimestamp(), createdBy: state.user.uid
-    });
-    await loadWorkspace();
+      createdAt: new Date().toISOString(), createdBy: state.user.uid
+    };
+    const makeupRef = await addDoc(collection(db, 'groups', state.group.id, 'makeups'), makeup);
+    state.makeups = [{ id: makeupRef.id, ...makeup }, ...state.makeups];
     refreshActiveTab();
     notify('Отработка добавлена в график.', 'success');
   } catch (error) { notify(error.message || 'Не удалось добавить отработку.', 'error'); }
@@ -677,7 +686,7 @@ async function deleteMakeup(id) {
   setBusy(true);
   try {
     await deleteDoc(doc(db, 'groups', state.group.id, 'makeups', id));
-    await loadWorkspace();
+    state.makeups = state.makeups.filter(item => item.id !== id);
     refreshActiveTab();
     notify('Запись удалена.', 'success');
   } catch (error) { notify(error.message || 'Не удалось удалить запись.', 'error'); }
@@ -1588,7 +1597,7 @@ async function saveAttendance(lessonId, response, partKey = null) {
       ...state.attendance.filter(item => item.id !== responseId),
       savedResponse
     ];
-    renderWorkspace();
+    refreshActiveTab();
 
     // Refresh from Supabase as a consistency check; the confirmed local state
     // remains visible even if a subsequent read is delayed.
@@ -1649,7 +1658,7 @@ async function saveAttendanceForAll(response) {
       ...state.attendance.filter(item => !savedIds.has(item.id)),
       ...savedRows
     ];
-    renderWorkspace();
+    refreshActiveTab();
 
     try {
       await loadWorkspace();
