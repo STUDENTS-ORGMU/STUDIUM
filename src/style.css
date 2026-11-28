@@ -2127,3 +2127,30 @@
 /* Make the lesson/subject name on homework cards easier to notice. */
 .task-copy>small{display:inline-block;font-size:14px;letter-spacing:.14em;font-weight:800;line-height:1.4}
 @media(max-width:680px){.task-copy>small{font-size:15px}}
+
+
+/* Keep long homework text compact inside timetable cells. */
+.schedule-homework-preview>strong,
+.schedule-homework-preview>small{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  max-width:100%;
+}
+.schedule-homework-preview>strong{flex:none;line-height:1.35}
+.schedule-homework-preview>small{-webkit-line-clamp:2;flex:none}
+.schedule-lesson .lesson-delete,
+.schedule-lesson-type-label{
+  flex:0 0 auto;
+  align-self:flex-start;
+}
+.schedule-lesson .lesson-delete{
+  width:21px;height:21px;min-width:21px;min-height:21px;
+  padding:0;aspect-ratio:1;border-radius:50%;
+}
+.schedule-homework-preview{min-width:0;overflow:hidden}
+@media(max-width:680px){
+  .schedule-homework-preview>strong{-webkit-line-clamp:2}
+}
