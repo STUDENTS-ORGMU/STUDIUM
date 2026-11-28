@@ -1397,6 +1397,11 @@ function renderAttendanceRoster(lesson, partKey = null) {
         ? '<button class="attendance-bulk-excuse" type="button" data-action="excuse-all-missed" data-lesson="' + esc(lesson.id) + '"' + partAttribute + '>Поставить «Уваж.» всем, кто ответил «Не буду» (' + missed.length + ')</button>'
         : '')
     : '';
+  const ownRecord = records.get(state.user?.uid);
+  const ownMarkButton = state.role === 'leader' && members.some(member => (member.id || member.userId) === state.user?.uid)
+    ? '<button class="attendance-bulk-present attendance-self-mark' + (ownRecord?.status === 'present' ? ' is-marked' : '') + '" type="button" data-action="mark-self-present" data-lesson="' + esc(lesson.id) + '"' + partAttribute + '>' +
+      (ownRecord?.status === 'present' ? 'Ты отмечен: «Был» · снять отметку' : 'Отметить себя: «Был»') + '</button>'
+    : '';
 
   const rows = members.map(member => {
     const userId = member.id || member.userId;
@@ -1448,7 +1453,7 @@ function renderAttendanceRoster(lesson, partKey = null) {
     '<div class="attendance-register-count">' + members.length + ' чел.</div></div>' +
     partSelector +
     '<div class="attendance-register-summary"><span>Был: <b>' + counts.present + '</b></span><span>Неуваж.: <b>' + counts.absent + '</b></span><span>Уваж.: <b>' + counts.excused + '</b></span></div>' +
-    (bulkButton ? '<div class="attendance-bulk-row">' + bulkButton + '</div>' : '') +
+    (bulkButton || ownMarkButton ? '<div class="attendance-bulk-row">' + bulkButton + ownMarkButton + '</div>' : '') +
     (rows ? '<div class="attendance-roster">' + rows + '</div>' : empty('В группе пока нет участников', 'Когда студенты вступят в группу, они появятся здесь.')) +
     '<p class="muted small attendance-register-footnote">Предварительный ответ оставляет студент отдельно по каждой части. Кнопки справа — официальная отметка старосты для выбранной части пары.</p></section>';
 }
@@ -2793,6 +2798,11 @@ function bindEvents() {
       return saveOfficialAttendance(button.dataset.student, button.dataset.lesson, status, partKey);
     }
     if (button.dataset.action === 'mark-all-present') return markAllPresent(button.dataset.lesson, button.dataset.partKey || null);
+    if (button.dataset.action === 'mark-self-present') {
+      const partKey = button.dataset.partKey || null;
+      const ownRecord = attendanceItemForPart(state.attendanceRecords, button.dataset.lesson, state.user.uid, partKey, 'studentId');
+      return saveOfficialAttendance(state.user.uid, button.dataset.lesson, ownRecord?.status === 'present' ? '' : 'present', partKey);
+    }
     if (button.dataset.action === 'excuse-all-missed') return excuseMissedStudents(button.dataset.lesson, null, button.dataset.partKey || null);
     if (button.dataset.attendance) return saveAttendance(button.dataset.lesson, button.dataset.attendance, button.dataset.partKey || null);
 
