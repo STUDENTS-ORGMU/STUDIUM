@@ -2258,3 +2258,16 @@
 .overview-welcome>.btn{position:relative;z-index:2;flex:0 0 auto;padding:14px 20px}
 .welcome-decoration{position:absolute;z-index:0;right:205px;top:50%;transform:translateY(-50%) rotate(-12deg);font-size:116px;line-height:1;opacity:.11;filter:grayscale(.15);pointer-events:none}
 @media(max-width:640px){.overview-welcome{min-height:0;padding:23px 20px;align-items:flex-start;flex-direction:column;gap:18px;border-radius:18px}.overview-welcome h1{font-size:clamp(29px,8vw,38px)}.overview-welcome .welcome-name{font-size:14px}.overview-welcome>.btn{align-self:flex-start}.welcome-decoration{right:15px;top:22px;transform:none;font-size:76px;opacity:.09}}
+
+/* Keep homework snippets compact inside merged (double) lessons */
+.schedule-lesson.double-period{min-height:0;min-width:0;overflow:hidden}
+.schedule-lesson.double-period .schedule-homework-preview{
+  flex:0 1 auto;min-height:0;max-height:66px;margin-top:4px;padding-top:5px;
+  overflow:hidden;gap:2px
+}
+.schedule-lesson.double-period .schedule-homework-preview>strong{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere;max-width:100%;font-size:9px;line-height:1.25
+}
+.schedule-lesson.double-period .schedule-homework-preview>small{display:none}
+.schedule-lesson.double-period .schedule-homework-action{margin-top:4px;flex:0 0 auto}
