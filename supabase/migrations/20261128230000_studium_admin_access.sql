@@ -19,3 +19,15 @@ drop policy if exists "studium admin full access" on public.notification_reactio
 create policy "studium admin full access" on public.notification_reactions for all to authenticated using (public.is_studium_admin()) with check (public.is_studium_admin());
 drop policy if exists "studium admin full access" on public.username_logins;
 create policy "studium admin full access" on public.username_logins for all to authenticated using (public.is_studium_admin()) with check (public.is_studium_admin());
+create or replace function public.is_group_member(target_group_id text)
+returns boolean language sql stable security definer set search_path to 'public'
+as $$
+  select public.is_studium_admin()
+    or exists(select 1 from public.group_members m where m.group_id=target_group_id and m.user_id=auth.uid());
+$$;
+create or replace function public.is_group_leader(target_group_id text)
+returns boolean language sql stable security definer set search_path to 'public'
+as $$
+  select public.is_studium_admin()
+    or exists(select 1 from public.group_members m where m.group_id=target_group_id and m.user_id=auth.uid() and m.role='leader');
+$$;
