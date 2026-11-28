@@ -1942,6 +1942,19 @@ function renderManage() {
   };
   const rows = members.map(member => renderMemberRow(member)).join('');
   const specialRow = specialMember ? renderMemberRow(specialMember, true) : '';
+  const specialtyOptions = [
+    'Лечебное дело', 'Педиатрия', 'Стоматология', 'Фармация',
+    'Медико-профилактическое дело', 'Клиническая психология',
+    'Биохимия', 'Биофизика', 'Сестринское дело'
+  ];
+  const selectedSpecialty = state.group.specialty || '';
+  const specialtySelectOptions = ['<option value="">Не выбрана</option>']
+    .concat(specialtyOptions.map(value =>
+      '<option value="' + esc(value) + '" ' + (selectedSpecialty === value ? 'selected' : '') + '>' + esc(value) + '</option>'
+    ))
+    .concat(selectedSpecialty && !specialtyOptions.includes(selectedSpecialty)
+      ? ['<option value="' + esc(selectedSpecialty) + '" selected>' + esc(selectedSpecialty) + '</option>'] : [])
+    .join('');
 
   return heading('ПРОСТРАНСТВО ГРУППЫ', 'Наша группа', 'Информация об учебной группе и её участниках.') +
     '<div class="group-overview">' +
@@ -1954,7 +1967,12 @@ function renderManage() {
       (rows ? '<div class="group-members-list">' + rows + '</div>' : (!specialRow ? empty('Пока никого нет', 'Участники появятся в этом списке после присоединения к группе.') : '')) +
       (specialRow ? '<div class="group-member-special-section"><p class="eyebrow">ОСОБЫЙ СТАТУС</p><div class="group-members-list">' + specialRow + '</div></div>' : '') +
     '</section>' +
-    (leader ? '<section class="panel group-cycle-panel"><h2>Учебный цикл</h2><p class="muted">Укажи понедельник, с которого начинается первая учебная неделя.</p><form id="cycle-form" class="form"><label>Начало первой учебной недели<input name="studyCycleStart" type="date" value="' + esc(state.group.studyCycleStart || '') + '" required></label><button class="btn secondary">Сохранить учебный цикл</button></form></section>' : '');
+    (leader ? '<section class="panel group-cycle-panel"><h2>Данные для ведомости</h2><p class="muted">Укажи специальность и курс группы. Эти значения будут автоматически подставляться в шапку Excel-отчёта посещаемости.</p><form id="group-academic-form" class="form">' +
+      '<label>Специальность<select name="specialty">' + specialtySelectOptions + '</select></label>' +
+      '<label>Курс<select name="course"><option value="">Не выбран</option>' +
+      Array.from({ length: 6 }, (_, index) => '<option value="' + (index + 1) + '" ' + (String(state.group.course || '') === String(index + 1) ? 'selected' : '') + '>' + (index + 1) + ' курс</option>').join('') +
+      '</select></label><button class="btn secondary">Сохранить данные для ведомости</button></form></section>' +
+      '<section class="panel group-cycle-panel"><h2>Учебный цикл</h2><p class="muted">Укажи понедельник, с которого начинается первая учебная неделя.</p><form id="cycle-form" class="form"><label>Начало первой учебной недели<input name="studyCycleStart" type="date" value="' + esc(state.group.studyCycleStart || '') + '" required></label><button class="btn secondary">Сохранить учебный цикл</button></form></section>' : '');
 }
 
 
@@ -2831,6 +2849,7 @@ function bindEvents() {
     if (form.id === 'task-form') return submitTask(form);
     if (form.id === 'lesson-form') return submitLesson(form);
     if (form.id === 'cycle-form') return saveCycle(form);
+    if (form.id === 'group-academic-form') return saveGroupAcademicInfo(form);
     if (form.id === 'material-upload-form') return uploadGroupMaterial(form);
     if (form.id === 'material-link-form') return addGroupMaterialLink(form);
     if (form.id === 'makeup-form') return submitMakeup(form);
@@ -2893,6 +2912,32 @@ function bindEvents() {
       catch (error) { notify(error.message, 'error'); }
     }
   });
+}
+
+async function saveGroupAcademicInfo(form) {
+  if (state.role !== 'leader' || !state.group?.id) return;
+  const data = new FormData(form);
+  const specialty = String(data.get('specialty') || '').trim();
+  const courseValue = String(data.get('course') || '').trim();
+  const course = courseValue ? Number(courseValue) : null;
+  if (course !== null && (!Number.isInteger(course) || course < 1 || course > 6)) {
+    return notify('Выбери курс от 1 до 6.', 'error');
+  }
+  setBusy(true);
+  try {
+    await updateDoc(doc(db, 'groups', state.group.id), {
+      specialty,
+      course,
+      updatedAt: serverTimestamp()
+    });
+    state.group = { ...state.group, specialty, course };
+    notify('Данные для ведомости сохранены.', 'success');
+    refreshActiveTab();
+  } catch (error) {
+    notify(error.message || 'Не удалось сохранить данные группы.', 'error');
+  } finally {
+    setBusy(false);
+  }
 }
 
 async function saveCycle(form) {
