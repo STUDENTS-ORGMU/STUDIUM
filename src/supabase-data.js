@@ -51,7 +51,14 @@ async function readCollection(source, constraints = []) {
     const { data, error } = await supabase.from('group_members').select('*').eq('group_id',p[1]); fail(error);
     rows = (data||[]).map(x=>({id:x.user_id,userId:x.user_id,displayName:x.display_name,role:x.role,joinedAt:x.joined_at,...x.data,avatarPath:x.avatar_path || x.data?.avatarPath || null}));
   } else if (isRecord(p)) {
-    let q = supabase.from('group_records').select('record_id,data,created_at').eq('group_id',p[1]).eq('collection_name',p[2]);
+    let q = supabase.from('group_records').select('record_id,data,created_at')
+      .eq('group_id',p[1]).eq('collection_name',p[2]);
+    // Filter matching JSON fields in Postgres before transferring rows.
+    for (const constraint of constraints) {
+      if (constraint.type === 'where' && constraint.op === '==') {
+        q = q.filter(`data->>${constraint.field}`, 'eq', String(constraint.value));
+      }
+    }
     const { data, error } = await q; fail(error);
     rows=(data||[]).map(x=>({id:x.record_id,...x.data}));
   }
@@ -115,8 +122,30 @@ export async function runTransaction(_db,callback){
  const result=await callback(tx); for(const op of ops)await op(); return result;
 }
 export function onSnapshot(input,next,error){
- let stopped=false, busy=false;
- const poll=async()=>{if(stopped||busy)return;busy=true;try{next(await getDocs(input));}catch(e){error?.(e);}finally{busy=false;}};
- poll(); const timer=setInterval(poll,8000);
- return ()=>{stopped=true;clearInterval(timer);};
+ let stopped=false, busy=false, timer=null;
+ const POLL_INTERVAL=25000;
+ const poll=async()=>{
+  if(stopped||busy||document.visibilityState==='hidden')return;
+  busy=true;
+  try{next(await getDocs(input));}
+  catch(e){error?.(e);}
+  finally{busy=false;}
+ };
+ const pause=()=>{if(timer!==null){clearInterval(timer);timer=null;}};
+ const onVisibility=()=>{
+  if(document.visibilityState==='visible'){
+   poll();
+   if(timer===null)timer=setInterval(poll,POLL_INTERVAL);
+  }else pause();
+ };
+ document.addEventListener('visibilitychange',onVisibility);
+ if(document.visibilityState!=='hidden'){
+  poll();
+  timer=setInterval(poll,POLL_INTERVAL);
+ }
+ return ()=>{
+  stopped=true;
+  pause();
+  document.removeEventListener('visibilitychange',onVisibility);
+ };
 }
