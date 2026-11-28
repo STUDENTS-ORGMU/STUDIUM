@@ -1515,11 +1515,6 @@ function renderAttendanceRoster(lesson, partKey = null) {
     const responseClass = response === 'will_attend' ? ' positive'
       : (response === 'will_miss' ? ' negative' : '');
     const lateNote = officialStatus === 'late' ? '<span class="roster-late-note">Последняя отметка: опоздал</span>' : '';
-    const selfResponseControls = state.role === 'leader' && userId === state.user.uid
-      ? '<div class="attendance-self-response"><span>Мой ответ:</span>' +
-        '<button type="button" class="attendance-choice' + (response === 'will_attend' ? ' active attend' : '') + '" data-attendance="will_attend" data-lesson="' + esc(lesson.id) + '"' + partAttribute + '>Буду</button>' +
-        '<button type="button" class="attendance-choice' + (response === 'will_miss' ? ' active miss' : '') + '" data-attendance="will_miss" data-lesson="' + esc(lesson.id) + '"' + partAttribute + '>Не буду</button></div>'
-      : '';
     const mark = (value, label, cls) => {
       const isOfficial = officialStatus === value;
       const isSuggested = !officialStatus && suggestedStatus === value;
@@ -1532,7 +1527,7 @@ function renderAttendanceRoster(lesson, partKey = null) {
       '>' + label + '</button>';
     };
     return '<article data-key="attendance-person-' + esc(userId) + '-' + esc(partKey || 'whole') + '" class="attendance-person-row"><div class="attendance-person-info"><strong>' + esc(name) + '</strong>' + role +
-      '<small class="attendance-person-response' + responseClass + '">' + responseText + '</small>' + selfResponseControls + lateNote + '</div>' +
+      '<small class="attendance-person-response' + responseClass + '">' + responseText + '</small>' + lateNote + '</div>' +
       '<div class="attendance-mark-buttons">' +
       mark('present', 'Был', 'mark-present') +
       mark('absent', 'Неуваж.', 'mark-absent') +
