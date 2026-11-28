@@ -1866,3 +1866,23 @@
 .reaction-who-title{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .reaction-who-row{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;color:var(--ink)}
 .reaction-who-emoji{flex:0 0 20px}
+
+
+/* Restricted STUDIUM administrator dashboard */
+.admin-standalone{max-width:980px;margin:0 auto;padding:28px 22px 60px}
+.admin-top{display:flex;align-items:center;gap:14px;margin-bottom:36px}
+.admin-top .wordmark{margin-right:auto}
+.admin-pill{display:inline-flex;align-items:center;border-radius:999px;padding:6px 10px;background:#20252b;color:#fff;font-size:10px;font-weight:800;letter-spacing:.12em}
+.admin-page{width:100%;max-width:980px;margin:0 auto;padding:22px 0 48px}
+.admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:28px}
+.admin-heading h1{margin:6px 0;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em}
+.admin-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0 34px}
+.admin-stats article{display:grid;gap:5px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.admin-stats strong{font-size:30px;letter-spacing:-.04em}
+.admin-stats span,.admin-group-card small{font-size:12px;color:var(--muted)}
+.admin-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.admin-section-title h2{font-size:18px;margin:0}
+.admin-group-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;margin:9px 0;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.admin-group-card>div{display:grid;gap:5px}
+.admin-group-card strong{font-size:15px}
+@media(max-width:640px){.admin-standalone{padding:18px 14px 40px}.admin-group-card{align-items:flex-start;flex-direction:column}.admin-group-card .btn{width:100%}.admin-heading{align-items:flex-start}.admin-stats article{padding:15px}}
