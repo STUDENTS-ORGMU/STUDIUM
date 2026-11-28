@@ -753,16 +753,16 @@ function notificationTypeInfo(item) {
   const map = {
     homework_approved: ['moderation', 'ДЗ принято', 'positive'],
     homework_rejected: ['moderation', 'ДЗ отклонено', 'negative'],
-    schedule_changed: ['schedule', 'Расписание', 'neutral'],
-    member_joined: ['manage', 'Новый одногруппник', 'neutral'],
     announcement: ['megaphone', 'Объявление', 'announcement']
   };
   return map[item.type] || ['mail', 'Уведомление', 'neutral'];
 }
 
 function renderInbox() {
-  const unread = state.notifications.filter(item => !item.read_at).length;
-  const filtered = state.notifications.filter(item => {
+  const allowedTypes = new Set(['homework_approved', 'homework_rejected', 'announcement']);
+  const visibleNotifications = state.notifications.filter(item => allowedTypes.has(item.type));
+  const unread = visibleNotifications.filter(item => !item.read_at).length;
+  const filtered = visibleNotifications.filter(item => {
     if (state.inboxFilter === 'unread') return !item.read_at;
     if (state.inboxFilter === 'announcements') return item.type === 'announcement';
     return true;
@@ -779,6 +779,7 @@ function renderInbox() {
       '<div class="inbox-item-content"><div class="inbox-item-meta"><span>' + esc(label) + '</span><time>' + esc(date) + '</time></div>' +
       '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p></div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
+      (state.role === 'leader' ? '<button type="button" class="inbox-delete-button" data-notification-delete="' + esc(item.id) + '" aria-label="Удалить уведомление" title="Удалить уведомление">Удалить</button>' : '') +
       '</article>';
   }).join('');
   const compose = state.role === 'leader'
@@ -787,7 +788,7 @@ function renderInbox() {
   const toolbar = unread ? '<button type="button" class="btn ghost inbox-mark-all" data-action="mark-all-notifications-read">Отметить всё прочитанным</button>' : '';
   return heading('ЛИЧНЫЕ УВЕДОМЛЕНИЯ', 'Почта', unread ? unread + ' непрочитанных уведомлений' : 'Здесь будут важные события твоей группы.') +
     compose + '<section class="inbox-panel">' + filters + toolbar +
-    (items ? '<div class="inbox-list">' + items + '</div>' : empty('Пока нет уведомлений', 'Когда староста примет решение по ДЗ, изменится расписание или появится объявление, оно появится здесь.')) +
+    (items ? '<div class="inbox-list">' + items + '</div>' : empty('Пока нет уведомлений', 'Здесь будут решения по предложениям ДЗ и объявления старосты.')) +
     '</section>';
 }
 
@@ -799,6 +800,18 @@ async function markNotificationRead(id) {
     .eq('id', id).eq('user_id', state.user.uid);
   if (error) return notify(error.message || 'Не удалось отметить уведомление.', 'error');
   item.read_at = readAt;
+  renderWorkspace();
+}
+
+async function deleteNotification(id) {
+  if (state.role !== 'leader') return notify('Удалять уведомления может только староста.', 'error');
+  const item = state.notifications.find(row => row.id === id);
+  if (!item) return;
+  const { error } = await supabase.from('notifications').delete()
+    .eq('id', id).eq('group_id', state.group.id).eq('user_id', state.user.uid);
+  if (error) return notify(error.message || 'Не удалось удалить уведомление.', 'error');
+  state.notifications = state.notifications.filter(row => row.id !== id);
+  notify('Уведомление удалено из твоей почты.', 'success');
   renderWorkspace();
 }
 
@@ -2788,6 +2801,7 @@ function bindEvents() {
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
     if (button.dataset.inboxFilter) { state.inboxFilter = button.dataset.inboxFilter; return refreshActiveTab(); }
     if (button.dataset.notificationRead) return markNotificationRead(button.dataset.notificationRead);
+    if (button.dataset.notificationDelete) return deleteNotification(button.dataset.notificationDelete);
     if (button.dataset.action === 'mark-all-notifications-read') return markAllNotificationsRead();
     if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
     if (button.dataset.action === 'logout') return doSignOut();
