@@ -438,10 +438,6 @@ async function ensureTabData(tab = state.tab) {
     add('materials', query(materialsRef, orderBy('createdAt', 'desc')), 'Материалы группы',
       snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
   }
-  if (tab === 'makeups') {
-    add('makeups', query(makeupsRef, orderBy('date', 'asc')), 'График отработок',
-      snapshot => { state.makeups = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
-  }
   if (tab === 'manage') jobs.push(loadGroupMembers());
   await Promise.all(jobs);
 }
@@ -460,7 +456,6 @@ function sidebarIcon(name) {
     moderation: '<path d="M9 12l2 2 4-4"/><path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/>',
     attendance: '<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V7M16 15V9"/>',
     library: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 6h16M8 10h8M8 14h8"/>',
-    makeups: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 15l2 2 5-5"/>',
     manage: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2a5.5 5.5 0 0 1 11 0V19z"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2a4.5 4.5 0 0 1 4 4.5v.3h-3.2"/>',
     appearance: '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3c0-5.1-4-9.2-9-9.2Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/>'
   };
@@ -491,7 +486,6 @@ function renderWorkspace() {
     ...(leader ? [navButton('moderation', 'moderation', 'Одобрение ДЗ' + (state.suggestions.filter(item => item.status === 'pending').length ? '<b>' + state.suggestions.filter(item => item.status === 'pending').length + '</b>' : ''))] : []),
     navButton('attendance', 'attendance', 'Посещаемость'),
     navButton('library', 'library', 'Материалы'),
-    navButton('makeups', 'makeups', 'Отработки'),
     navButton('manage', 'manage', 'Группа')
   ].join('');
   const settingsTab = navButton('appearance', 'appearance', 'Оформление');
