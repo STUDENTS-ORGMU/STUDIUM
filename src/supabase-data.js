@@ -121,31 +121,14 @@ export async function runTransaction(_db,callback){
  const tx={get:getDoc,set:(r,d)=>ops.push(()=>setDoc(r,d)),update:(r,d)=>ops.push(()=>updateDoc(r,d)),delete:r=>ops.push(()=>deleteDoc(r))};
  const result=await callback(tx); for(const op of ops)await op(); return result;
 }
+// Data is loaded once when the workspace opens. Remote changes become
+// visible only after the user reloads the page; no background polling.
 export function onSnapshot(input,next,error){
- let stopped=false, busy=false, timer=null;
- const POLL_INTERVAL=25000;
- const poll=async()=>{
-  if(stopped||busy||document.visibilityState==='hidden')return;
-  busy=true;
-  try{next(await getDocs(input));}
-  catch(e){error?.(e);}
-  finally{busy=false;}
- };
- const pause=()=>{if(timer!==null){clearInterval(timer);timer=null;}};
- const onVisibility=()=>{
-  if(document.visibilityState==='visible'){
-   poll();
-   if(timer===null)timer=setInterval(poll,POLL_INTERVAL);
-  }else pause();
- };
- document.addEventListener('visibilitychange',onVisibility);
- if(document.visibilityState!=='hidden'){
-  poll();
-  timer=setInterval(poll,POLL_INTERVAL);
- }
- return ()=>{
-  stopped=true;
-  pause();
-  document.removeEventListener('visibilitychange',onVisibility);
- };
+ let stopped=false;
+ Promise.resolve().then(()=>getDocs(input)).then(snapshot=>{
+  if(!stopped)next(snapshot);
+ }).catch(e=>{
+  if(!stopped)error?.(e);
+ });
+ return ()=>{stopped=true;};
 }
