@@ -2551,6 +2551,87 @@ async function deleteLesson(lessonId) {
   }
 }
 
+let mammothLoaderPromise = null;
+
+function loadMammoth() {
+  if (window.mammoth) return Promise.resolve(window.mammoth);
+  if (!mammothLoaderPromise) {
+    mammothLoaderPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+      script.onload = () => window.mammoth ? resolve(window.mammoth) : reject(new Error('Не удалось загрузить просмотрщик DOCX.'));
+      script.onerror = () => reject(new Error('Не удалось загрузить модуль просмотра DOCX. Проверь подключение к интернету.'));
+      document.head.appendChild(script);
+    });
+  }
+  return mammothLoaderPromise;
+}
+
+function sanitizeDocumentHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,form,meta,link').forEach(node => node.remove());
+  doc.body.querySelectorAll('*').forEach(node => {
+    [...node.attributes].forEach(attr => {
+      if (/^on/i.test(attr.name) || ((attr.name === 'href' || attr.name === 'src') && /^\\s*javascript:/i.test(attr.value))) {
+        node.removeAttribute(attr.name);
+      }
+    });
+  });
+  return doc.body.innerHTML;
+}
+
+async function openHomeworkAttachment(file) {
+  if (!file?.storagePath) return notify('Файл не найден.', 'error');
+  const bucket = supabase.storage.from('group-materials');
+  const [{ data, error }, { data: downloadData, error: downloadError }] = await Promise.all([
+    bucket.createSignedUrl(file.storagePath, 600),
+    bucket.createSignedUrl(file.storagePath, 600, { download: file.name || true })
+  ]);
+  if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
+  if (downloadError) return notify(downloadError.message || 'Не удалось подготовить скачивание.', 'error');
+
+  const name = file.name || 'Вложение';
+  const ext = name.split('.').pop().toLowerCase();
+  const image = /^(png|jpe?g|webp|avif|gif|bmp)$/.test(ext);
+  const pdf = ext === 'pdf';
+  const docx = ext === 'docx';
+  const textFile = /^(txt|md|csv|json|log)$/.test(ext);
+  const preview = root.querySelector('.suggestion-image-preview');
+  preview?.remove();
+  root.insertAdjacentHTML('beforeend',
+    '<div class="suggestion-image-preview document-viewer" role="dialog" aria-modal="true" aria-label="Просмотр документа">' +
+      '<button type="button" class="suggestion-image-backdrop" data-action="close-suggestion-image" aria-label="Закрыть просмотр"></button>' +
+      '<section class="document-viewer-dialog">' +
+        '<header class="document-viewer-toolbar"><strong title="' + esc(name) + '">' + esc(name) + '</strong>' +
+          '<div class="document-viewer-actions"><a class="document-viewer-download" href="' + esc(downloadData.signedUrl) + '" download="' + esc(name) + '">↓ Скачать</a>' +
+          '<button type="button" class="suggestion-image-close" data-action="close-suggestion-image" aria-label="Закрыть">×</button></div></header>' +
+        '<div class="document-viewer-content" data-document-content><div class="document-viewer-loading">Загружаем документ…</div></div>' +
+      '</section></div>');
+  const content = root.querySelector('[data-document-content]');
+  if (!content) return;
+  try {
+    if (image) {
+      content.innerHTML = '<img class="document-viewer-image" src="' + esc(data.signedUrl) + '" alt="' + esc(name) + '">';
+    } else if (pdf) {
+      content.innerHTML = '<iframe class="document-viewer-pdf" title="' + esc(name) + '" src="' + esc(data.signedUrl) + '#toolbar=1&navpanes=0"></iframe>';
+    } else if (docx) {
+      const [mammoth, response] = await Promise.all([loadMammoth(), fetch(data.signedUrl)]);
+      if (!response.ok) throw new Error('Не удалось загрузить документ DOCX.');
+      const result = await mammoth.convertToHtml({ arrayBuffer: await response.arrayBuffer() });
+      content.innerHTML = '<article class="document-viewer-docx">' + sanitizeDocumentHtml(result.value) + '</article>';
+    } else if (textFile) {
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error('Не удалось загрузить текстовый файл.');
+      const text = await response.text();
+      content.innerHTML = '<pre class="document-viewer-text">' + esc(text) + '</pre>';
+    } else {
+      content.innerHTML = '<div class="document-viewer-unsupported">Предпросмотр этого формата пока не поддерживается. Используй кнопку «Скачать».</div>';
+    }
+  } catch (err) {
+    content.innerHTML = '<div class="document-viewer-unsupported">' + esc(err.message || 'Не удалось показать документ.') + '<p>Попробуй скачать файл.</p></div>';
+  }
+}
+
 function bindEvents() {
   root.addEventListener('click', async event => {
     const button = event.target.closest('button,[data-schedule-lesson]');
@@ -2568,22 +2649,7 @@ function bindEvents() {
       if (state.role !== 'leader') return notify('Просматривать вложения предложений может только староста.', 'error');
       const suggestion = state.suggestions.find(item => item.id === button.dataset.suggestionId);
       const file = suggestion?.attachments?.[Number(button.dataset.attachmentIndex)];
-      if (!file?.storagePath) return notify('Файл не найден.', 'error');
-      const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 300);
-      if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
-      const imageFile = /\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(file.name || file.storagePath);
-      if (imageFile) {
-        root.querySelector('.suggestion-image-preview')?.remove();
-        root.insertAdjacentHTML('beforeend',
-          '<div class="suggestion-image-preview" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">' +
-            '<button type="button" class="suggestion-image-backdrop" data-action="close-suggestion-image" aria-label="Закрыть просмотр"></button>' +
-            '<div class="suggestion-image-dialog"><button type="button" class="suggestion-image-close" data-action="close-suggestion-image" aria-label="Закрыть">×</button>' +
-            '<img src="' + esc(data.signedUrl) + '" alt="' + esc(file.name || 'Фотография к домашнему заданию') + '">' +
-            '<p>' + esc(file.name || 'Фотография') + '</p></div></div>');
-        return;
-      }
-      window.open(data.signedUrl, '_blank', 'noopener');
-      return;
+      return openHomeworkAttachment(file);
     }
 
     if (button.dataset.action === 'close-suggestion-image') {
@@ -2594,22 +2660,7 @@ function bindEvents() {
     if (button.dataset.action === 'open-task-attachment') {
       const task = state.tasks.find(item => item.id === button.dataset.taskId);
       const file = task?.attachments?.[Number(button.dataset.attachmentIndex)];
-      if (!file?.storagePath) return notify('Файл не найден.', 'error');
-      const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 300);
-      if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
-      const imageFile = /\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(file.name || file.storagePath);
-      if (imageFile) {
-        root.querySelector('.suggestion-image-preview')?.remove();
-        root.insertAdjacentHTML('beforeend',
-          '<div class="suggestion-image-preview" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">' +
-            '<button type="button" class="suggestion-image-backdrop" data-action="close-suggestion-image" aria-label="Закрыть просмотр"></button>' +
-            '<div class="suggestion-image-dialog"><button type="button" class="suggestion-image-close" data-action="close-suggestion-image" aria-label="Закрыть">×</button>' +
-            '<img src="' + esc(data.signedUrl) + '" alt="' + esc(file.name || 'Фотография к домашнему заданию') + '">' +
-            '<p>' + esc(file.name || 'Фотография') + '</p></div></div>');
-        return;
-      }
-      window.open(data.signedUrl, '_blank', 'noopener');
-      return;
+      return openHomeworkAttachment(file);
     }
 
     if (button.dataset.action === 'open-lesson-homework') {
