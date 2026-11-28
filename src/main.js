@@ -312,62 +312,9 @@ function stopLiveHomeworkUpdates() {
 }
 
 function subscribeToLiveHomework() {
+  // Workspace data is loaded once in loadWorkspace(). Remote changes are
+  // intentionally shown only after a manual page reload or group re-entry.
   stopLiveHomeworkUpdates();
-  if (!state.user || !state.group?.id) return;
-
-  const groupId = state.group.id;
-  const userId = state.user.uid;
-  const role = state.role;
-  const token = state.liveSubscriptionToken;
-  const attendanceDate = state.attendanceDate;
-  const isCurrentSubscription = () =>
-    token === state.liveSubscriptionToken &&
-    state.group?.id === groupId &&
-    state.user?.uid === userId;
-
-  const tasksQuery = query(
-    collection(db, 'groups', groupId, 'tasks'),
-    orderBy('lessonDate', 'asc')
-  );
-  const suggestionsRef = collection(db, 'groups', groupId, 'taskSuggestions');
-  const suggestionsQuery = role === 'leader'
-    ? query(suggestionsRef, where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
-    : query(suggestionsRef, where('submittedBy', '==', userId), orderBy('createdAt', 'desc'));
-  const attendanceConstraints = [where('lessonDate', '==', attendanceDate)];
-  if (role !== 'leader') attendanceConstraints.push(where('userId', '==', userId));
-  const attendanceQuery = query(
-    collection(db, 'groups', groupId, 'attendanceResponses'),
-    ...attendanceConstraints
-  );
-
-  const handleListenerError = (label, error) => {
-    if (!isCurrentSubscription()) return;
-    console.error('STUDIUM live update failed:', label, error);
-    notify('Не удалось обновить ' + label + '. Проверь подключение к интернету.', 'error');
-  };
-
-  const stopTasks = onSnapshot(tasksQuery, snapshot => {
-    if (!isCurrentSubscription()) return;
-    state.tasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
-      .sort((a,b) => String(a.lessonDate || a.dueDate || '').localeCompare(String(b.lessonDate || b.dueDate || '')));
-    renderWorkspace();
-  }, error => handleListenerError('домашние задания', error));
-
-  const stopSuggestions = onSnapshot(suggestionsQuery, snapshot => {
-    if (!isCurrentSubscription()) return;
-    state.suggestions = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    renderWorkspace();
-  }, error => handleListenerError('предложения ДЗ', error));
-
-  // Attendance responses must refresh on BOTH clients: students see their
-  // selected state and the leader sees each student's response without reload.
-  const stopAttendance = onSnapshot(attendanceQuery, snapshot => {
-    if (!isCurrentSubscription() || state.attendanceDate !== attendanceDate) return;
-    state.attendance = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    if (state.tab === 'attendance') renderWorkspace();
-  }, error => handleListenerError('ответы посещаемости', error));
-
-  state.liveUnsubscribers = [stopTasks, stopSuggestions, stopAttendance];
 }
 
 async function selectGroup(groupId) {
@@ -387,7 +334,7 @@ async function selectGroup(groupId) {
   state.role = membership.role;
   localStorage.setItem('studium-group', groupId);
   await loadWorkspace();
-  renderWorkspace();
+  refreshActiveTab();
   subscribeToLiveHomework();
 }
 
@@ -478,6 +425,12 @@ function sidebarIcon(name) {
 
 function navButton(tab, icon, title) {
   return '<button type="button" class="' + (state.tab === tab ? 'active' : '') + '" data-tab="' + tab + '">' + sidebarIcon(icon) + '<span class="nav-label">' + title + '</span></button>';
+}
+
+function refreshActiveTab() {
+  const content = root.querySelector('.content');
+  if (!content) return;
+  content.innerHTML = renderCurrentTab();
 }
 
 function renderWorkspace() {
@@ -612,7 +565,7 @@ async function uploadGroupMaterial(form) {
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
     notify('Файл добавлен в материалы группы.', 'success');
   } catch (error) {
     try { await removeStoredMaterialFile(state.group.id, materialId, storagePath); } catch {}
@@ -645,7 +598,7 @@ async function addGroupMaterialLink(form) {
     });
     notify('Ссылка добавлена в материалы группы.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM material link save failed:', error);
     notify(error.message || 'Не удалось сохранить ссылку. Проверь права доступа Supabase.', 'error');
@@ -684,7 +637,7 @@ async function deleteGroupMaterial(materialId) {
     await deleteDoc(doc(db, 'groups', state.group.id, 'materials', materialId));
     notify('Материал удалён.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM material delete failed:', error);
     notify(error.message || 'Не удалось удалить материал. Проверь правила доступа.', 'error');
@@ -713,7 +666,7 @@ async function submitMakeup(form) {
       createdAt: serverTimestamp(), createdBy: state.user.uid
     });
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
     notify('Отработка добавлена в график.', 'success');
   } catch (error) { notify(error.message || 'Не удалось добавить отработку.', 'error'); }
   finally { setBusy(false); }
@@ -725,7 +678,7 @@ async function deleteMakeup(id) {
   try {
     await deleteDoc(doc(db, 'groups', state.group.id, 'makeups', id));
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
     notify('Запись удалена.', 'success');
   } catch (error) { notify(error.message || 'Не удалось удалить запись.', 'error'); }
   finally { setBusy(false); }
@@ -1641,7 +1594,7 @@ async function saveAttendance(lessonId, response, partKey = null) {
     // remains visible even if a subsequent read is delayed.
     try {
       await loadWorkspace();
-      renderWorkspace();
+      refreshActiveTab();
     } catch (refreshError) {
       console.error('STUDIUM attendance refresh failed:', refreshError);
     }
@@ -1700,7 +1653,7 @@ async function saveAttendanceForAll(response) {
 
     try {
       await loadWorkspace();
-      renderWorkspace();
+      refreshActiveTab();
     } catch (refreshError) {
       console.error('STUDIUM bulk attendance refresh failed:', refreshError);
     }
@@ -1744,7 +1697,7 @@ async function saveOfficialAttendance(studentId, lessonId, status, partKey = nul
       notify('Отметка посещаемости сохранена.', 'success');
     }
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось сохранить официальную отметку.', 'error');
   } finally {
@@ -1783,7 +1736,7 @@ async function markAllPresent(lessonId, partKey = null) {
     }
     notify('Всем ' + members.length + ' участникам выставлена отметка «Был».', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось отметить всех присутствующими.', 'error');
   } finally {
@@ -1829,7 +1782,7 @@ async function excuseMissedStudents(lessonId, onlyStudentId = null, partKey = nu
     }
     notify('Уважительная причина отмечена.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось обновить посещаемость.', 'error');
   } finally {
@@ -1863,7 +1816,7 @@ async function deleteTask(taskId) {
     await deleteDoc(doc(db, 'groups', state.group.id, 'tasks', taskId));
     notify('Домашнее задание удалено.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM: failed to delete task', error);
     notify(error.message || 'Не удалось удалить домашнее задание.', 'error');
@@ -1946,7 +1899,7 @@ async function removeGroupMember(userId, memberName) {
       .eq('user_id', userId);
     if (error) throw error;
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
     notify('Студент удалён из группы.', 'success');
   } catch (error) {
     notify(error.message || 'Не удалось удалить студента из группы.', 'error');
@@ -2501,7 +2454,7 @@ async function submitLesson(form) {
     state.scheduleEditorSlot = null;
     notify('Пара добавлена в расписание.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось добавить пару.', 'error');
   } finally {
@@ -2542,7 +2495,7 @@ async function deleteLesson(lessonId) {
     if (state.selectedScheduleLessonId === lessonId) state.selectedScheduleLessonId = null;
     notify('Пара и связанные отметки удалены.', 'success');
     await loadWorkspace();
-    renderWorkspace();
+    refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM delete lesson failed:', error);
     notify(error.message || 'Не удалось удалить пару. Проверь RLS-политики Supabase.', 'error');
@@ -2857,7 +2810,7 @@ function bindEvents() {
       state.selectedAttendancePartKey = null;
       try {
         await loadWorkspace();
-        renderWorkspace();
+        refreshActiveTab();
         subscribeToLiveHomework();
       } catch (error) { notify(error.message, 'error'); }
     }
