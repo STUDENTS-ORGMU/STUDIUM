@@ -2206,3 +2206,12 @@
     max-width:100%;
   }
 }
+
+
+/* Preserve intentional paragraph breaks in homework descriptions. */
+.task-copy h3,
+.schedule-homework-preview>strong,
+.stats .date-stat-detail{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
