@@ -216,13 +216,15 @@ function morphChildren(currentParent, freshParent) {
 }
 
 function frame(html) {
-  // Keep transient mobile drawer state across data-driven DOM refreshes.
-  // Realtime Supabase snapshots call renderWorkspace(), but must not close
-  // a menu the user has explicitly opened.
+  // Preserve transient UI across realtime data refreshes.
+  // Live homework snapshots may rerender the workspace while a file is open.
   const sidebarWasOpen = root.querySelector('.sidebar')?.classList.contains('open') || false;
+  const documentViewer = root.querySelector('.suggestion-image-preview');
+  documentViewer?.remove();
   const template = document.createElement('template');
   template.innerHTML = html + '<div id="toast" role="status" aria-live="polite"></div>';
   morphChildren(root, template.content);
+  if (documentViewer) root.appendChild(documentViewer);
   if (sidebarWasOpen) {
     root.querySelector('.sidebar')?.classList.add('open');
     root.querySelector('.sidebar-backdrop')?.classList.add('visible');
