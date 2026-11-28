@@ -779,7 +779,7 @@ function renderInbox() {
       '<div class="inbox-item-content"><div class="inbox-item-meta"><span>' + esc(label) + '</span><time>' + esc(date) + '</time></div>' +
       '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p></div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
-      (state.role === 'leader' ? '<button type="button" class="inbox-delete-button" data-notification-delete="' + esc(item.id) + '" aria-label="Удалить уведомление" title="Удалить уведомление">Удалить</button>' : '') +
+      (state.role === 'leader' ? '<button type="button" class="inbox-delete-button" data-notification-delete="' + esc(item.id) + '" aria-label="Удалить уведомление" title="Удалить уведомление у всех">Удалить у всех</button>' : '') +
       '</article>';
   }).join('');
   const compose = state.role === 'leader'
@@ -807,11 +807,12 @@ async function deleteNotification(id) {
   if (state.role !== 'leader') return notify('Удалять уведомления может только староста.', 'error');
   const item = state.notifications.find(row => row.id === id);
   if (!item) return;
-  const { error } = await supabase.from('notifications').delete()
-    .eq('id', id).eq('group_id', state.group.id).eq('user_id', state.user.uid);
-  if (error) return notify(error.message || 'Не удалось удалить уведомление.', 'error');
+  const { data: deletedCount, error } = await supabase.rpc('delete_group_notification', {
+    p_notification_id: id
+  });
+  if (error) return notify(error.message || 'Не удалось удалить уведомление для группы.', 'error');
   state.notifications = state.notifications.filter(row => row.id !== id);
-  notify('Уведомление удалено из твоей почты.', 'success');
+  notify('Уведомление удалено у всех получателей (' + Number(deletedCount || 0) + ').', 'success');
   renderWorkspace();
 }
 
