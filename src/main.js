@@ -57,6 +57,8 @@ const state = {
   attendanceRecords: [],
   materials: [],
   notifications: [],
+  notificationReactions: [],
+  reactionPickerEventId: null,
   inboxFilter: 'all',
   taskFiles: [],
   editingSuggestionId: null,
@@ -444,9 +446,19 @@ async function ensureTabData(tab = state.tab) {
       snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
   }
   if (tab === 'inbox') {
-    jobs.push(supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id')
-      .eq('group_id', gid).order('created_at', { ascending: false }).limit(100)
-      .then(({ data, error }) => { if (error) throw error; if (state.group?.id === gid) state.notifications = data || []; }));
+    jobs.push((async () => {
+      const [{ data, error }, { data: reactions, error: reactionError }] = await Promise.all([
+        supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
+          .eq('group_id', gid).order('created_at', { ascending: false }).limit(100),
+        supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', gid)
+      ]);
+      if (error) throw error;
+      if (reactionError) throw reactionError;
+      if (state.group?.id === gid) {
+        state.notifications = data || [];
+        state.notificationReactions = reactions || [];
+      }
+    })());
   }
   if (tab === 'manage') jobs.push(loadGroupMembers());
   await Promise.all(jobs);
@@ -456,11 +468,15 @@ async function loadWorkspace() {
   if (!state.group?.id) return;
   await loadGroupMembers();
   await ensureTabData(state.tab);
-  const { data: inboxRows, error: inboxError } = await supabase.from('notifications')
-    .select('id,type,title,body,metadata,created_at,read_at,actor_id')
-    .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100);
+  const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
+    supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
+      .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100),
+    supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
+  ]);
   if (inboxError) throw inboxError;
+  if (reactionError) throw reactionError;
   state.notifications = inboxRows || [];
+  state.notificationReactions = reactionRows || [];
 }
 
 function sidebarIcon(name) {
@@ -762,6 +778,7 @@ function renderInbox() {
   const allowedTypes = new Set(['homework_approved', 'homework_rejected', 'announcement']);
   const visibleNotifications = state.notifications.filter(item => allowedTypes.has(item.type));
   const unread = visibleNotifications.filter(item => !item.read_at).length;
+  const reactionEmojis = ['👍','❤️','😂','😮','🔥','🎉','😢'];
   const filtered = visibleNotifications.filter(item => {
     if (state.inboxFilter === 'unread') return !item.read_at;
     if (state.inboxFilter === 'announcements') return item.type === 'announcement';
@@ -777,7 +794,26 @@ function renderInbox() {
     return '<article class="inbox-item' + (!item.read_at ? ' is-unread' : '') + '">' +
       '<span class="inbox-item-icon ' + tone + '">' + sidebarIcon(icon) + '</span>' +
       '<div class="inbox-item-content"><div class="inbox-item-meta"><span>' + esc(label) + '</span><time>' + esc(date) + '</time></div>' +
-      '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p></div>' +
+      '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p>' +
+      (item.type === 'announcement' ? (() => {
+        const eventReactions = state.notificationReactions.filter(reaction => reaction.event_id === item.event_id);
+        const grouped = reactionEmojis.map(emoji => ({
+          emoji,
+          users: eventReactions.filter(reaction => reaction.emoji === emoji)
+        })).filter(group => group.users.length);
+        const chips = grouped.map(group => '<button type="button" class="reaction-chip' +
+          (group.users.some(reaction => reaction.user_id === state.user.uid) ? ' active' : '') +
+          '" data-reaction-event="' + esc(item.id) + '" data-reaction-emoji="' + group.emoji + '" title="' +
+          group.users.length + ' реакций">' + group.emoji + ' <span>' + group.users.length + '</span></button>').join('');
+        const pickerOpen = state.reactionPickerEventId === item.id;
+        const picker = pickerOpen ? '<div class="reaction-picker">' + reactionEmojis.map(emoji =>
+          '<button type="button" data-reaction-event="' + esc(item.id) + '" data-reaction-emoji="' + emoji + '" aria-label="Поставить реакцию ' + emoji + '">' + emoji + '</button>'
+        ).join('') + '</div>' : '';
+        return '<div class="inbox-reactions">' + chips +
+          '<button type="button" class="reaction-add' + (pickerOpen ? ' active' : '') + '" data-reaction-picker="' + esc(item.id) + '" aria-label="Добавить реакцию">＋</button>' +
+          picker + '</div>';
+      })() : '') +
+      '</div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
       (state.role === 'leader' ? '<button type="button" class="inbox-delete-button" data-notification-delete="' + esc(item.id) + '" aria-label="Удалить уведомление" title="Удалить уведомление у всех">Удалить у всех</button>' : '') +
       '</article>';
@@ -790,6 +826,22 @@ function renderInbox() {
     compose + '<section class="inbox-panel">' + filters + toolbar +
     (items ? '<div class="inbox-list">' + items + '</div>' : empty('Пока нет уведомлений', 'Здесь будут решения по предложениям ДЗ и объявления старосты.')) +
     '</section>';
+}
+
+async function toggleAnnouncementReaction(notificationId, emoji) {
+  const item = state.notifications.find(row => row.id === notificationId);
+  if (!item || item.type !== 'announcement') return;
+  const { error } = await supabase.rpc('toggle_notification_reaction', {
+    p_notification_id: notificationId,
+    p_emoji: emoji
+  });
+  if (error) return notify(error.message || 'Не удалось сохранить реакцию.', 'error');
+  const { data, error: loadError } = await supabase.from('notification_reactions')
+    .select('event_id,user_id,emoji').eq('group_id', state.group.id);
+  if (loadError) return notify(loadError.message || 'Не удалось обновить реакции.', 'error');
+  state.notificationReactions = data || [];
+  state.reactionPickerEventId = null;
+  renderWorkspace();
 }
 
 async function markNotificationRead(id) {
@@ -2801,6 +2853,13 @@ function bindEvents() {
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
     if (button.dataset.inboxFilter) { state.inboxFilter = button.dataset.inboxFilter; return refreshActiveTab(); }
+    if (button.dataset.reactionPicker) {
+      state.reactionPickerEventId = state.reactionPickerEventId === button.dataset.reactionPicker ? null : button.dataset.reactionPicker;
+      return renderWorkspace();
+    }
+    if (button.dataset.reactionEvent && button.dataset.reactionEmoji) {
+      return toggleAnnouncementReaction(button.dataset.reactionEvent, button.dataset.reactionEmoji);
+    }
     if (button.dataset.notificationRead) return markNotificationRead(button.dataset.notificationRead);
     if (button.dataset.notificationDelete) return deleteNotification(button.dataset.notificationDelete);
     if (button.dataset.action === 'mark-all-notifications-read') return markAllNotificationsRead();
