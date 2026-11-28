@@ -1942,19 +1942,7 @@ function renderManage() {
   };
   const rows = members.map(member => renderMemberRow(member)).join('');
   const specialRow = specialMember ? renderMemberRow(specialMember, true) : '';
-  const specialtyOptions = [
-    'Лечебное дело', 'Педиатрия', 'Стоматология', 'Фармация',
-    'Медико-профилактическое дело', 'Клиническая психология',
-    'Биохимия', 'Биофизика', 'Сестринское дело'
-  ];
   const selectedSpecialty = state.group.specialty || '';
-  const specialtySelectOptions = ['<option value="">Не выбрана</option>']
-    .concat(specialtyOptions.map(value =>
-      '<option value="' + esc(value) + '" ' + (selectedSpecialty === value ? 'selected' : '') + '>' + esc(value) + '</option>'
-    ))
-    .concat(selectedSpecialty && !specialtyOptions.includes(selectedSpecialty)
-      ? ['<option value="' + esc(selectedSpecialty) + '" selected>' + esc(selectedSpecialty) + '</option>'] : [])
-    .join('');
 
   return heading('ПРОСТРАНСТВО ГРУППЫ', 'Наша группа', 'Информация об учебной группе и её участниках.') +
     '<div class="group-overview">' +
@@ -1968,7 +1956,7 @@ function renderManage() {
       (specialRow ? '<div class="group-member-special-section"><p class="eyebrow">ОСОБЫЙ СТАТУС</p><div class="group-members-list">' + specialRow + '</div></div>' : '') +
     '</section>' +
     (leader ? '<section class="panel group-cycle-panel"><h2>Данные для ведомости</h2><p class="muted">Укажи специальность и курс группы. Эти значения будут автоматически подставляться в шапку Excel-отчёта посещаемости.</p><form id="group-academic-form" class="form">' +
-      '<label>Специальность<select name="specialty">' + specialtySelectOptions + '</select></label>' +
+      '<label>Специальность<input name="specialty" type="text" maxlength="120" placeholder="Например, Лечебное дело" value="' + esc(selectedSpecialty) + '"></label>' +
       '<label>Курс<select name="course"><option value="">Не выбран</option>' +
       Array.from({ length: 6 }, (_, index) => '<option value="' + (index + 1) + '" ' + (String(state.group.course || '') === String(index + 1) ? 'selected' : '') + '>' + (index + 1) + ' курс</option>').join('') +
       '</select></label><button class="btn secondary">Сохранить данные для ведомости</button></form></section>' +
