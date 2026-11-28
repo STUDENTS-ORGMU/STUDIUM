@@ -55,16 +55,31 @@ async function readCollection(source, constraints = []) {
       .eq('group_id',p[1]).eq('collection_name',p[2]);
     // Filter matching JSON fields in Postgres before transferring rows.
     for (const constraint of constraints) {
-      if (constraint.type === 'where' && constraint.op === '==') {
-        q = q.filter(`data->>${constraint.field}`, 'eq', String(constraint.value));
-      }
+      if (constraint.type !== 'where') continue;
+      const operatorMap = {
+        '==': 'eq', '!=': 'neq', '>': 'gt', '>=': 'gte', '<': 'lt', '<=': 'lte'
+      };
+      const operator = operatorMap[constraint.op];
+      if (operator) q = q.filter(`data->>${constraint.field}`, operator, String(constraint.value));
     }
     const { data, error } = await q; fail(error);
     rows=(data||[]).map(x=>({id:x.record_id,...x.data}));
   }
   for (const c of constraints) {
-    if(c.type==='where') rows=rows.filter(x=>String(x[c.field]??'')===String(c.value));
-    if(c.type==='order') rows.sort((a,b)=>String(a[c.field]??'').localeCompare(String(b[c.field]??''))*(c.direction==='desc'?-1:1));
+    if (c.type === 'where') {
+      rows = rows.filter(row => {
+        const actual = row[c.field];
+        if (c.op === '==') return String(actual ?? '') === String(c.value);
+        if (c.op === '!=') return String(actual ?? '') !== String(c.value);
+        if (actual == null) return false;
+        if (c.op === '>') return String(actual) > String(c.value);
+        if (c.op === '>=') return String(actual) >= String(c.value);
+        if (c.op === '<') return String(actual) < String(c.value);
+        if (c.op === '<=') return String(actual) <= String(c.value);
+        return true;
+      });
+    }
+    if (c.type === 'order') rows.sort((a,b) => String(a[c.field] ?? '').localeCompare(String(b[c.field] ?? '')) * (c.direction === 'desc' ? -1 : 1));
   }
   return rows;
 }
