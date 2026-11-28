@@ -250,7 +250,7 @@ function renderSetup() {
 function renderAuth(mode = 'login', message = '') {
   const signup = mode === 'signup';
   state.authMode = mode;
-  frame('<main class="auth"><section class="auth-intro"><div class="monogram">S</div><p class="eyebrow">YOUR ACADEMIC SPACE</p><h1>STUDIUM</h1><p>Всё важное для учёбы — в одном пространстве.</p><div class="ornament">— ✦ —</div></section><section class="panel auth-panel"><div class="switch"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Войти</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Регистрация</button></div><h2>' + (signup ? 'Создать аккаунт' : 'С возвращением') + '</h2><p class="muted">' + (message ? esc(message) : (signup ? 'Создай аккаунт, чтобы присоединиться к своей группе.' : 'Войди в своё учебное пространство.')) + '</p><form id="auth-form" class="form">' + (signup ? '<label>ФИО<input name="full_name" minlength="2" maxlength="80" autocomplete="name" required placeholder="Жабов Жаб Жабович"></label>' : '') + '<label>Логин<input name="username" type="text" minlength="3" maxlength="24" autocapitalize="none" spellcheck="false" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" required placeholder=""><small class="muted">3–24 символа: латинские буквы, цифры, точка, дефис или подчёркивание.</small></label><label>Пароль<input name="password" type="password" minlength="8" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required placeholder="Не менее 8 символов"></label><button class="btn primary" type="submit">' + (signup ? 'Создать аккаунт' : 'Войти') + '</button></form><p class="foot muted">STUDIUM · учебное пространство твоей группы</p></section></main>');
+  frame('<main class="auth"><section class="auth-intro"><div class="monogram">S</div><p class="eyebrow">YOUR ACADEMIC SPACE</p><h1>STUDIUM</h1><p>Всё важное для учёбы — в одном пространстве.</p><div class="ornament">— ✦ —</div></section><section class="panel auth-panel"><div class="switch"><button type="button" data-mode="login" class="' + (!signup ? 'active' : '') + '">Войти</button><button type="button" data-mode="signup" class="' + (signup ? 'active' : '') + '">Регистрация</button></div><h2>' + (signup ? 'Создать аккаунт' : 'С возвращением') + '</h2><p class="muted">' + (message ? esc(message) : (signup ? 'Создай аккаунт, чтобы присоединиться к своей группе.' : 'Войди в своё учебное пространство.')) + '</p><form id="auth-form" class="form">' + (signup ? '<label>ФИО<input name="full_name" minlength="2" maxlength="80" autocomplete="name" required placeholder="Жабов Жаб Жабович"></label>' : '') + '<label>Логин<input name="username" type="text" minlength="3" maxlength="24" autocapitalize="none" spellcheck="false" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" required placeholder=""><small class="muted">3–24 символа: латинские буквы, цифры, точка, дефис или подчёркивание.</small></label><label>Пароль<span class="password-input-wrap"><input name="password" type="password" minlength="8" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required placeholder="Не менее 8 символов"><button class="password-toggle" type="button" data-toggle-password aria-label="Показать пароль" title="Показать пароль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><button class="btn primary" type="submit">' + (signup ? 'Создать аккаунт' : 'Войти') + '</button></form><p class="foot muted">STUDIUM · учебное пространство твоей группы</p></section></main>');
 }
 
 async function ensureProfile(user) {
@@ -1097,7 +1097,7 @@ function renderProfile() {
         '<p class="muted">Твой текущий логин уже подставлен. Просто измени его на новый.</p>' +
         '<form id="username-form" class="form">' +
           '<label>Логин<input name="username" type="text" minlength="3" maxlength="24" autocapitalize="none" spellcheck="false" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" required value="' + esc(username) + '" placeholder="Логин"></label>' +
-          '<label>Текущий пароль<input name="currentPassword" type="password" autocomplete="current-password" required placeholder="Для подтверждения личности"></label>' +
+          '<label>Текущий пароль<span class="password-input-wrap"><input name="currentPassword" type="password" autocomplete="current-password" required placeholder="Для подтверждения личности"><button class="password-toggle" type="button" data-toggle-password aria-label="Показать пароль" title="Показать пароль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>' +
           '<small class="muted">После смены входи по новому логину. Пароль останется прежним.</small>' +
           '<button class="btn secondary" type="submit">Изменить логин</button>' +
         '</form>' +
@@ -1105,9 +1105,9 @@ function renderProfile() {
       '<section class="panel profile-settings-card profile-password-card">' +
         '<p class="eyebrow">03 · БЕЗОПАСНОСТЬ</p><h2>Изменить пароль</h2>' +
         '<form id="password-form" class="form">' +
-          '<label>Текущий пароль<input name="currentPassword" type="password" autocomplete="current-password" required placeholder="Текущий пароль"></label>' +
-          '<div class="form-two-fields"><label>Новый пароль<input name="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"></label>' +
-          '<label>Повтори новый пароль<input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори пароль"></label></div>' +
+          '<label>Текущий пароль<span class="password-input-wrap"><input name="currentPassword" type="password" autocomplete="current-password" required placeholder="Текущий пароль"><button class="password-toggle" type="button" data-toggle-password aria-label="Показать пароль" title="Показать пароль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>' +
+          '<div class="form-two-fields"><label>Новый пароль<span class="password-input-wrap"><input name="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Не менее 8 символов"><button class="password-toggle" type="button" data-toggle-password aria-label="Показать пароль" title="Показать пароль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>' +
+          '<label>Повтори новый пароль<span class="password-input-wrap"><input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Повтори пароль"><button class="password-toggle" type="button" data-toggle-password aria-label="Показать пароль" title="Показать пароль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label></div>' +
           '<small class="muted">Минимум 8 символов. Новый пароль вступит в силу сразу после сохранения.</small>' +
           '<button class="btn secondary" type="submit">Обновить пароль</button>' +
         '</form>' +
@@ -3108,6 +3108,16 @@ function bindEvents() {
   root.addEventListener('click', async event => {
     const button = event.target.closest('button,[data-schedule-lesson]');
     if (!button) return;
+    if (button.hasAttribute('data-toggle-password')) {
+      const input = button.parentElement?.querySelector('input');
+      if (!input) return;
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      button.setAttribute('aria-label', reveal ? 'Скрыть пароль' : 'Показать пароль');
+      button.title = reveal ? 'Скрыть пароль' : 'Показать пароль';
+      button.classList.toggle('is-visible', reveal);
+      return;
+    }
     if (state.busy && !button.dataset.tab && button.dataset.action !== 'menu') return;
     if (button.dataset.mode) return renderAuth(button.dataset.mode);
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
