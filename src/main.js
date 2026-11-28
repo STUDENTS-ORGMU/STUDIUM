@@ -1285,7 +1285,7 @@ function taskForm(lesson) {
     '<input type="hidden" name="weekday" value="' + Number(lesson.weekday) + '">' +
     '<input type="hidden" name="weekNumber" value="' + Number(lesson.weekNumber) + '">' +
     '<input type="hidden" name="lessonTime" value="' + esc(lesson.startsAt || '') + '">' +
-    '<label>Название задания<input name="title" required maxlength="180" placeholder="Что нужно сделать?"></label>' +
+    '<label>Описание задания<textarea name="title" required rows="5" maxlength="5000" placeholder="Подробно опиши, что нужно сделать…"></textarea><small class="muted">До 5 000 символов</small></label>' +
     '<div class="task-attachments-fields"><label>Файлы <span class="muted">(можно добавлять по очереди)</span><input type="file" name="attachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' +
     '<div class="task-selected-files" id="task-selected-files">' + renderSelectedTaskFiles() + '</div>' +
     '<label>Ссылка <span class="muted">(необязательно)</span><input type="url" name="attachmentUrl" maxlength="2048" placeholder="https://..."></label></div>' +
@@ -1355,7 +1355,7 @@ function renderModeration() {
         : (authorMember?.reactionDisplayName || authorMember?.displayName || authorMember?.fullName || authorMember?.username || 'Участник группы');
       const fileRows = editing ? '<div class="suggestion-edit-files">' + editFiles.existing.map((file,index) => '<div class="task-file-chip"><span class="task-file-symbol">↧</span><span class="task-file-name">' + esc(file.name || 'Файл') + '</span><button type="button" class="task-file-remove" data-action="remove-suggestion-existing-file" data-index="' + index + '" aria-label="Удалить файл">×</button></div>').join('') + editFiles.added.map((file,index) => '<div class="task-file-chip"><span class="task-file-symbol">＋</span><span class="task-file-name">' + esc(file.name) + '</span><button type="button" class="task-file-remove" data-action="remove-suggestion-added-file" data-index="' + index + '" aria-label="Убрать файл">×</button></div>').join('') + '</div>' : '';
       const editor = editing
-        ? '<form class="suggestion-edit-form" data-suggestion-edit="' + esc(item.id) + '"><label>Название задания<input name="title" required maxlength="180" value="' + esc(item.title || '') + '"></label><label>Ссылка на материал<input name="attachmentUrl" type="url" maxlength="2048" value="' + esc(item.attachmentUrl || '') + '" placeholder="https://..."></label><label class="suggestion-file-picker">Добавить файлы<input name="newAttachments" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' + (state.uploadingSuggestionFiles === item.id ? '<p class="suggestion-upload-status" role="status"><span class="suggestion-upload-spinner"></span>Идёт загрузка файлов…</p>' : '') + fileRows + '<div class="actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn" type="button" data-edit-cancel>Отмена</button></div></form>'
+        ? '<form class="suggestion-edit-form" data-suggestion-edit="' + esc(item.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(item.title || '') + '</textarea><small class="muted">До 5 000 символов</small></label><label>Ссылка на материал<input name="attachmentUrl" type="url" maxlength="2048" value="' + esc(item.attachmentUrl || '') + '" placeholder="https://..."></label><label class="suggestion-file-picker">Добавить файлы<input name="newAttachments" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' + (state.uploadingSuggestionFiles === item.id ? '<p class="suggestion-upload-status" role="status"><span class="suggestion-upload-spinner"></span>Идёт загрузка файлов…</p>' : '') + fileRows + '<div class="actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn" type="button" data-edit-cancel>Отмена</button></div></form>'
         : '<div class="actions"><button class="btn" type="button" data-edit-suggestion="' + esc(item.id) + '">Изменить ДЗ</button><button class="btn primary" data-review="approve" data-id="' + esc(item.id) + '">Одобрить и опубликовать</button><button class="btn danger" data-review="reject" data-id="' + esc(item.id) + '">Отклонить</button></div>';
       return '<article class="panel moderation-card" data-key="suggestion-' + esc(item.id) + '"><div class="meta"><span>' + esc(item.subject || 'Без предмета') + '</span><span>Предложено ' + esc(dateText(item.createdAt)) + '</span></div><div class="suggestion-author">Предложил(а): <strong>' + esc(authorName || 'Участник группы') + '</strong></div><h2>' + esc(item.title) + '</h2>' + (item.attachments?.length ? '<div class="task-attachments">' + item.attachments.map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-suggestion-attachment" data-suggestion-id="' + esc(item.id) + '" data-attachment-index="' + index + '">↗ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('') + '</div>' : '') + (item.attachmentUrl ? '<p><a class="task-attachment-link" href="' + esc(item.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a></p>' : '') + '<div class="meta"><span>Пара: ' + esc([weekdayNames[item.weekday] || '', dateText(item.lessonDate), item.lessonTime || ''].filter(Boolean).join(' · ')) + '</span></div>' + editor + '</article>';
     }).join('') + '</div>' : empty('Новых предложений нет', 'Когда студент предложит домашнее задание, оно появится здесь.')) +
@@ -2640,9 +2640,10 @@ async function submitTask(form) {
     attachments: []
   };
   if (!payload.title) {
-    notify('Укажи название домашнего задания.', 'error');
+    notify('Укажи описание домашнего задания.', 'error');
     return;
   }
+  if (payload.title.length > 5000) return notify('Описание не должно превышать 5 000 символов.', 'error');
   let attachmentUrl = '';
   if (payload.attachmentUrl) {
     try {
@@ -2709,7 +2710,8 @@ async function saveSuggestionEdits(form) {
   const suggestionId = form.dataset.suggestionEdit;
   const title = String(new FormData(form).get('title') || '').trim();
   const rawUrl = String(new FormData(form).get('attachmentUrl') || '').trim();
-  if (!title) return notify('Укажи название задания.', 'error');
+  if (!title) return notify('Укажи описание задания.', 'error');
+  if (title.length > 5000) return notify('Описание не должно превышать 5 000 символов.', 'error');
   let attachmentUrl = '';
   if (rawUrl) {
     try {
