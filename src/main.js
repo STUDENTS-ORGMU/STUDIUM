@@ -603,15 +603,24 @@ function safeMaterialUrl(value) {
   }
 }
 
+function formatFileSize(bytes) {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size < 0) return 'Размер неизвестен';
+  if (size < 1024) return size + ' Б';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1).replace('.', ',') + ' КБ';
+  if (size < 1024 * 1024 * 1024) return (size / 1024 / 1024).toFixed(2).replace('.', ',') + ' МБ';
+  return (size / 1024 / 1024 / 1024).toFixed(2).replace('.', ',') + ' ГБ';
+}
+
 function renderMaterialItem(item) {
   const isFile = item.kind === 'file' || Boolean(item.storagePath);
   const safeUrl = safeMaterialUrl(item.externalUrl);
   const detail = isFile
-    ? [item.fileName || 'Файл', item.size ? (item.size / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ' : 'Файл'].join(' · ')
+    ? [item.fileName || 'Файл', formatFileSize(item.size)].join(' · ')
     : (item.externalUrl || 'Внешняя ссылка');
-  const isPowerPoint = /\\.pptx?$/i.test(item.fileName || item.title || '');
+  const canPreview = isFile && /\\.(pdf|pptx?|docx?|xlsx?|jpe?g|png|webp|txt)$/i.test(item.fileName || item.title || '');
   const action = isFile
-    ? '<button type="button" class="btn ghost material-open" data-action="download-material" data-id="' + esc(item.id) + '">' + (isPowerPoint ? 'Открыть презентацию' : 'Скачать') + '</button>'
+    ? '<button type="button" class="btn ghost material-open" data-action="download-material" data-id="' + esc(item.id) + '">' + (canPreview ? 'Открыть' : 'Скачать') + '</button>'
     : (safeUrl
       ? '<a class="btn ghost material-open" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer">Открыть ссылку ↗</a>'
       : '<span class="material-invalid-link">Некорректная ссылка</span>');
@@ -742,31 +751,44 @@ async function addGroupMaterialLink(form) {
 async function openGroupMaterial(materialId) {
   const item = state.materials.find(material => material.id === materialId);
   if (!item?.storagePath || item.fileStorage !== 'supabase-storage') return notify('Файл не найден.', 'error');
-  const isPowerPoint = /\\.pptx?$/i.test(item.fileName || item.title || '');
-  // Open a tab synchronously from the click so the browser does not block the Office viewer popup.
-  const viewerTab = isPowerPoint ? window.open('about:blank', '_blank') : null;
-  if (viewerTab) viewerTab.opener = null;
+  const fileName = item.fileName || item.title || 'Материал';
+  const ext = (fileName.match(/\\.([^.]+)$/)?.[1] || '').toLowerCase();
+  const previewable = ['pdf','ppt','pptx','doc','docx','xls','xlsx','jpg','jpeg','png','webp','txt'].includes(ext);
   setBusy(true);
   try {
     const { data, error } = await supabase.storage.from('group-materials')
       .createSignedUrl(item.storagePath, 3600, { download: false });
     if (error) throw error;
-    if (isPowerPoint && viewerTab) {
-      const officeViewerUrl = 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(data.signedUrl);
-      viewerTab.location.replace(officeViewerUrl);
-    } else {
-      if (viewerTab) viewerTab.close();
+    if (!previewable) {
       const link = document.createElement('a');
       link.href = data.signedUrl;
-      link.download = item.fileName || item.title || 'material';
+      link.download = fileName;
       link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       link.remove();
-      if (isPowerPoint && !viewerTab) notify('Браузер заблокировал окно просмотра. Презентация скачивается.', 'info');
+      return;
     }
+    const url = data.signedUrl;
+    let viewer = '';
+    if (ext === 'pdf') viewer = '<iframe class="material-preview-frame" src="' + esc(url) + '" title="' + esc(fileName) + '"></iframe>';
+    else if (['jpg','jpeg','png','webp'].includes(ext)) viewer = '<div class="material-preview-image-wrap"><img class="material-preview-image" src="' + esc(url) + '" alt="' + esc(fileName) + '"></div>';
+    else if (ext === 'txt') {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Не удалось загрузить текстовый файл.');
+      viewer = '<pre class="material-preview-text">' + esc(await response.text()) + '</pre>';
+    } else {
+      const officeUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(url);
+      viewer = '<iframe class="material-preview-frame" src="' + esc(officeUrl) + '" title="' + esc(fileName) + '" allowfullscreen></iframe>';
+    }
+    root.insertAdjacentHTML('beforeend',
+      '<div class="material-preview-overlay" data-material-preview-overlay>' +
+      '<section class="material-preview-dialog" role="dialog" aria-modal="true" aria-label="' + esc(item.title || fileName) + '">' +
+      '<header><div><strong>' + esc(item.title || fileName) + '</strong><small>' + esc(fileName) + ' · ' + formatFileSize(item.size) + '</small></div>' +
+      '<a class="btn ghost" href="' + esc(url) + '" download="' + esc(fileName) + '">Скачать</a>' +
+      '<button type="button" class="material-preview-close" data-action="close-material-preview" aria-label="Закрыть">×</button></header>' +
+      '<div class="material-preview-content">' + viewer + '</div></section></div>');
   } catch (error) {
-    if (viewerTab) viewerTab.close();
     notify(error.message || 'Не удалось открыть файл.', 'error');
   } finally { setBusy(false); }
 }
@@ -3104,6 +3126,7 @@ function bindEvents() {
       return;
     }
     if (button.dataset.action === 'download-material') return openGroupMaterial(button.dataset.id);
+    if (button.dataset.action === 'close-material-preview') { root.querySelector('[data-material-preview-overlay]')?.remove(); return; }
     if (button.dataset.action === 'delete-material') return deleteGroupMaterial(button.dataset.id);
     if (button.dataset.action === 'delete-makeup') return deleteMakeup(button.dataset.id);
     if (button.dataset.action === 'remove-group-member') return removeGroupMember(button.dataset.userId, button.dataset.userName);
