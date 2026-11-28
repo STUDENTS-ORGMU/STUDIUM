@@ -1726,6 +1726,18 @@ function attendanceRecordRef(lessonId, studentId, partKey = null) {
   return doc(db, 'groups', state.group.id, 'attendanceRecords', recordId);
 }
 
+function applyLocalAttendanceRecord(studentId, lessonId, status, partKey = null) {
+  const matches = item => item.studentId === studentId && item.lessonId === lessonId &&
+    String(item.partKey || '') === String(partKey || '');
+  state.attendanceRecords = state.attendanceRecords.filter(item => !matches(item));
+  if (status) state.attendanceRecords.push({
+    id: attendanceDocumentId(lessonId, studentId, partKey),
+    studentId, lessonId, lessonDate: state.attendanceDate, ...(partKey ? { partKey } : {}),
+    status, reason: status === 'excused' ? 'Уважительная причина — предварительный ответ «Не буду»' : '',
+    source: 'leader', markedBy: state.user.uid, updatedAt: new Date().toISOString()
+  });
+}
+
 async function saveOfficialAttendance(studentId, lessonId, status, partKey = null) {
   if (state.role !== 'leader') return;
   const ref = attendanceRecordRef(lessonId, studentId, partKey);
@@ -1749,7 +1761,7 @@ async function saveOfficialAttendance(studentId, lessonId, status, partKey = nul
       }, { merge: true });
       notify('Отметка посещаемости сохранена.', 'success');
     }
-    await loadWorkspace();
+    applyLocalAttendanceRecord(studentId, lessonId, status, partKey);
     refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось сохранить официальную отметку.', 'error');
@@ -1787,8 +1799,8 @@ async function markAllPresent(lessonId, partKey = null) {
       });
       await batch.commit();
     }
+    members.forEach(member => applyLocalAttendanceRecord(member.id || member.userId, lessonId, 'present', partKey));
     notify('Всем ' + members.length + ' участникам выставлена отметка «Был».', 'success');
-    await loadWorkspace();
     refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось отметить всех присутствующими.', 'error');
@@ -1833,8 +1845,8 @@ async function excuseMissedStudents(lessonId, onlyStudentId = null, partKey = nu
       });
       await batch.commit();
     }
+    missing.forEach(item => applyLocalAttendanceRecord(item.userId, lessonId, 'excused', partKey));
     notify('Уважительная причина отмечена.', 'success');
-    await loadWorkspace();
     refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось обновить посещаемость.', 'error');
