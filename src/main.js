@@ -468,6 +468,7 @@ function sidebarIcon(name) {
     overview: '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/>',
     deadlines: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/>',
     inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    megaphone: '<path d="m3 11 18-5v12l-18-5z"/><path d="M7 13.5 9 21h4l-2-6.5M21 10v4"/>',
     schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M14 14h2M8 17h3"/>',
     moderation: '<path d="M9 12l2 2 4-4"/><path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/>',
     attendance: '<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V7M16 15V9"/>',
