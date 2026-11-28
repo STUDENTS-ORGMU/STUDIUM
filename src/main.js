@@ -1581,26 +1581,21 @@ function renderAttendance() {
   const attendanceMembers = state.groupMembers.filter(member => !isAttendanceExcludedMember(member));
   const cards = lessons.map((lesson,index) => {
     const parts = attendanceParts(lesson);
-    const markedCount = attendanceMembers.filter(member => parts.some(part =>
-      Boolean(attendanceItemForPart(
-        state.attendanceRecords, lesson.id, member.id || member.userId, part.partKey, 'studentId'
-      )?.status)
-    )).length;
     const partSummaries = parts.map(part => {
       const resolved = attendanceMembers.map(member =>
         attendanceItemForPart(state.attendance, lesson.id, member.id || member.userId, part.partKey, 'userId')
       ).filter(Boolean);
       const attending = resolved.filter(item => item.response === 'will_attend').length;
       const missing = resolved.filter(item => item.response === 'will_miss').length;
+      const answered = attending + missing;
       return parts.length > 1
-        ? '<small>' + esc(part.label) + ': будут ' + attending + ' · не будут ' + missing + '</small>'
-        : '<small>Будут: ' + attending + ' · Не будут: ' + missing + '</small>';
+        ? '<small>' + esc(part.label) + ': будут ' + attending + ' · не будут ' + missing + ' · отметились ' + answered + '</small>'
+        : '<small>Будут: ' + attending + ' · Не будут: ' + missing + ' · Отметились: ' + answered + '</small>';
     }).join('');
     return '<button type="button" class="attendance-lesson-card' + (selected?.id === lesson.id ? ' selected' : '') +
       '" data-attendance-lesson="' + esc(lesson.id) + '"><span>' + (index + 1) + ' пара · ' +
       esc(lesson.startsAt || '') + (lesson.endsAt ? '–' + esc(lesson.endsAt) : '') +
       '</span><strong>' + esc(lesson.subject) + '</strong>' +
-      '<small>Отметились: ' + markedCount + ' из ' + attendanceMembers.length + '</small>' +
       partSummaries + '</button>';
   }).join('');
   const [year,month,day] = date.split('-').map(Number);
