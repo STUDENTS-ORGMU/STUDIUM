@@ -1543,7 +1543,9 @@ async function exportAttendanceReport(month) {
       month,
       groupName: state.group.name || 'Учебная группа',
       leaderName: displayFullName(state.profile),
-      members: state.groupMembers,
+      members: state.groupMembers.filter(member =>
+        (member.id || member.userId) !== '5394ec65-4ea6-4e32-b08b-0f4471d0b8fd'
+      ),
       lessons: state.lessons,
       records: leaderRecords,
       specialty: state.group.specialty || '',
