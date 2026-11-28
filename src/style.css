@@ -2215,3 +2215,10 @@
   white-space:pre-wrap;
   overflow-wrap:anywhere;
 }
+
+
+.task-edit-form{display:grid;gap:12px;margin-top:12px;max-width:760px}
+.task-edit-form label{display:grid;gap:6px;font-weight:600}
+.task-edit-form textarea,.task-edit-form input{width:100%;min-width:0}
+.task-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
+.task-card-actions>[data-action="edit-task"]{white-space:nowrap}
