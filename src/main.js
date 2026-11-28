@@ -42,6 +42,8 @@ const isAttendanceExcludedMember = member => attendanceExcludedUserIds.has(membe
 const state = {
   user: null,
   profile: null,
+  isAdmin: false,
+  adminGroups: [],
   memberships: [],
   activeMembership: null,
   group: null,
@@ -301,7 +303,14 @@ async function boot(user = null) {
     return renderAuth(state.authMode || 'login');
   }
   await ensureProfile(state.user);
+  const { data: adminFlag, error: adminError } = await supabase.rpc('is_studium_admin');
+  if (adminError) throw adminError;
+  state.isAdmin = adminFlag === true;
   await loadMemberships();
+  if (state.isAdmin) {
+    await loadAdminGroups();
+    if (!state.memberships.length) { state.group = null; state.tab = 'admin'; return renderAdminStandalone(); }
+  }
   if (!state.memberships.length) return renderOnboarding();
   const saved = localStorage.getItem('studium-group');
   const membership = state.memberships.find(item => item.groupId === saved) || state.memberships[0];
@@ -326,8 +335,45 @@ function subscribeToLiveHomework() {
   stopLiveHomeworkUpdates();
 }
 
+async function loadAdminGroups() {
+  if (!state.isAdmin) return;
+  const [{ data: groups, error }, { data: members, error: membersError }] = await Promise.all([
+    supabase.from('study_groups').select('id,name,created_at,specialty,course').order('name'),
+    supabase.from('group_members').select('group_id,user_id,role,display_name')
+  ]);
+  if (error) throw error;
+  if (membersError) throw membersError;
+  const counts = new Map();
+  (members || []).forEach(member => counts.set(member.group_id, (counts.get(member.group_id) || 0) + 1));
+  state.adminGroups = (groups || []).map(group => ({ ...group, memberCount: counts.get(group.id) || 0 }));
+}
+
+function renderAdminStandalone() {
+  frame('<main class="admin-standalone"><div class="admin-top"><span class="wordmark">STUDIUM</span><span class="admin-pill">ADMIN</span><button class="btn ghost" data-action="logout">Выйти</button></div>' + renderAdminPanel() + '</main>');
+}
+
+function renderAdminPanel() {
+  if (!state.isAdmin) return empty('Нет доступа', 'Этот раздел доступен только администратору.');
+  const groups = state.adminGroups.map(group =>
+    '<article class="admin-group-card"><div><strong>' + esc(group.name) + '</strong><small>' +
+    Number(group.memberCount) + ' участников' + (group.course ? ' · ' + esc(group.course) + ' курс' : '') +
+    '</small></div><button class="btn primary" data-admin-open-group="' + esc(group.id) + '">Открыть группу</button></article>'
+  ).join('');
+  return '<section class="admin-page">' +
+    '<div class="admin-heading"><div><p class="eyebrow">СИСТЕМНЫЙ ДОСТУП</p><h1>Администрирование</h1><p class="muted">Полное управление учебными группами STUDIUM</p></div><span class="admin-pill">ADMIN</span></div>' +
+    '<div class="admin-stats"><article><strong>' + state.adminGroups.length + '</strong><span>Учебных групп</span></article><article><strong>' + state.adminGroups.reduce((sum,g)=>sum+Number(g.memberCount||0),0) + '</strong><span>Участников</span></article></div>' +
+    '<div class="admin-section-title"><h2>Все группы</h2><button class="btn ghost" data-action="admin-refresh">Обновить</button></div>' +
+    (groups || empty('Групп пока нет','Создай или подключи учебную группу.')) +
+    '</section>';
+}
+
 async function selectGroup(groupId) {
-  const membership = state.memberships.find(item => item.groupId === groupId);
+  let membership = state.memberships.find(item => item.groupId === groupId);
+  if (!membership && state.isAdmin) {
+    const { data, error } = await supabase.from('study_groups').select('id,name').eq('id', groupId).single();
+    if (error) throw error;
+    membership = { id: data.id, groupId: data.id, role: 'leader', name: data.name, inviteCode: null };
+  }
   if (!membership) throw new Error('Группа не найдена в твоём списке.');
   let groupSnapshot;
   try {
@@ -525,8 +571,9 @@ function renderWorkspace() {
     navButton('manage', 'manage', 'Группа')
   ].join('');
   const settingsTab = navButton('appearance', 'appearance', 'Оформление');
+  const adminTab = state.isAdmin ? navButton('admin', 'manage', 'Администрирование') : '';
 
-  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><a class="wordmark" href="#">STUDIUM</a><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div><div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTab + '</div></nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost" data-action="menu">☰</button><a class="wordmark" href="#">STUDIUM</a><span class="role">' + (leader ? 'Староста' : 'Студент') + '</span></header><div class="content">' + renderCurrentTab() + '</div></main></div>');
+  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><a class="wordmark" href="#">STUDIUM</a><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div><div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTab + '</div>' + (adminTab ? '<div class="nav-section"><small>СИСТЕМА</small>' + adminTab + '</div>' : '') + '</nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost" data-action="menu">☰</button><a class="wordmark" href="#">STUDIUM</a><span class="role">' + (leader ? 'Староста' : 'Студент') + '</span></header><div class="content">' + renderCurrentTab() + '</div></main></div>');
 }
 
 function heading(eyebrow, title, subtitle, action = '') {
@@ -914,6 +961,7 @@ async function submitAnnouncement(form) {
 }
 
 function renderCurrentTab() {
+  if (state.tab === 'admin' && state.isAdmin) return renderAdminPanel();
   if (state.tab === 'appearance') return renderAppearance();
   if (state.tab === 'inbox') return renderInbox();
   if (state.tab === 'profile') return renderProfile();
@@ -2914,6 +2962,21 @@ function bindEvents() {
     if (button.dataset.notificationRead) return markNotificationRead(button.dataset.notificationRead);
     if (button.dataset.notificationDelete) return deleteNotification(button.dataset.notificationDelete);
     if (button.dataset.action === 'mark-all-notifications-read') return markAllNotificationsRead();
+    if (button.dataset.adminOpenGroup && state.isAdmin) {
+      try { state.tab = 'overview'; await selectGroup(button.dataset.adminOpenGroup); }
+      catch (error) { notify(error.message || 'Не удалось открыть группу.', 'error'); }
+      return;
+    }
+    if (button.dataset.action === 'admin-refresh' && state.isAdmin) {
+      try { await loadAdminGroups(); state.tab === 'admin' && !state.group ? renderAdminStandalone() : refreshActiveTab(); }
+      catch (error) { notify(error.message || 'Не удалось обновить список групп.', 'error'); }
+      return;
+    }
+    if (button.dataset.tab === 'admin' && state.isAdmin) {
+      state.tab = 'admin'; document.querySelector('.sidebar')?.classList.remove('open');
+      try { await loadAdminGroups(); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось открыть администрирование.', 'error'); }
+      return;
+    }
     if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
     if (button.dataset.action === 'logout') return doSignOut();
     if (button.dataset.action === 'menu') { document.querySelector('.sidebar')?.classList.toggle('open'); document.querySelector('.sidebar-backdrop')?.classList.toggle('visible', document.querySelector('.sidebar')?.classList.contains('open')); return; }
