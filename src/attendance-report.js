@@ -52,43 +52,34 @@ function dateLabel(iso) {
 }
 
 function attendanceEvents(records, lessonsById) {
-  const byLessonAndDate = new Map();
+  const byLessonDateStudent = new Map();
   records.forEach(record => {
     const lesson = lessonsById.get(record.lessonId);
-    if (!lesson || record.source !== 'leader') return;
+    if (!lesson || !['leader', 'student_response'].includes(record.source)) return;
     if (!['present', 'absent', 'excused', 'late', 'unmarked'].includes(record.status)) return;
     const date = normalizeDate(record.lessonDate);
-    if (!date) return;
+    if (!date || !record.studentId) return;
     const key = record.lessonId + '|' + date + '|' + record.studentId;
-    if (!byLessonAndDate.has(key)) byLessonAndDate.set(key, []);
-    byLessonAndDate.get(key).push({ ...record, normalizedDate: date, lesson });
+    if (!byLessonDateStudent.has(key)) byLessonDateStudent.set(key, []);
+    byLessonDateStudent.get(key).push({ ...record, normalizedDate: date, lesson });
   });
 
   const events = [];
-  byLessonAndDate.forEach(items => {
+  byLessonDateStudent.forEach(items => {
     const lesson = items[0].lesson;
     const duration = periodsForLesson(lesson);
-    const legacy = items.find(item => !item.partKey) || null;
+    const legacyRecords = items.filter(item => !item.partKey);
     const partRecords = new Map(items.filter(item => item.partKey).map(item => [item.partKey, item]));
-
-    if (partRecords.size === 0 && legacy) {
-      if (!['absent', 'excused'].includes(legacy.status)) return;
-      events.push({
-        studentId: legacy.studentId,
-        lessonId: lesson.id,
-        date: legacy.normalizedDate,
-        type: lessonCategory(lesson),
-        subject: cleanSubject(lesson.subject),
-        hours: duration * 2,
-        pairs: duration,
-        reason: legacy.status === 'excused' ? 'уважительно' : 'неуважительно'
-      });
-      return;
-    }
 
     for (let part = 1; part <= duration; part++) {
       const exact = partRecords.get('part' + part);
-      const effective = exact || legacy;
+      const exactLeader = exact?.source === 'leader' ? exact : null;
+      const exactStudent = exact?.source === 'student_response' ? exact : null;
+      const legacyLeader = legacyRecords.find(item => item.source === 'leader') || null;
+      const legacyStudent = legacyRecords.find(item => item.source === 'student_response') || null;
+      // Priority: leader's explicit mark for this part, student's reply for
+      // this part, then a legacy whole-lesson mark/reply.
+      const effective = exactLeader || exactStudent || legacyLeader || legacyStudent;
       if (!effective || !['absent', 'excused'].includes(effective.status)) continue;
       events.push({
         studentId: effective.studentId,
@@ -96,7 +87,7 @@ function attendanceEvents(records, lessonsById) {
         date: effective.normalizedDate,
         type: lessonCategory(lesson),
         subject: cleanSubject(lesson.subject),
-        hours: 2,
+        hours: duration > 1 ? 2 : duration * 2,
         pairs: 1,
         reason: effective.status === 'excused' ? 'уважительно' : 'неуважительно'
       });
