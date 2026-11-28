@@ -165,7 +165,8 @@ function morphNode(current, fresh) {
 }
 
 function morphChildren(currentParent, freshParent) {
-  const oldChildren = Array.from(currentParent.childNodes);
+  // Keep the document viewer attached: detaching its PDF iframe resets its scroll position.
+  const oldChildren = Array.from(currentParent.childNodes).filter(node => !(node.nodeType === 1 && node.matches('.suggestion-image-preview')));
   const newChildren = Array.from(freshParent.childNodes);
   const keyed = new Map();
   oldChildren.forEach(node => {
@@ -219,12 +220,9 @@ function frame(html) {
   // Preserve transient UI across realtime data refreshes.
   // Live homework snapshots may rerender the workspace while a file is open.
   const sidebarWasOpen = root.querySelector('.sidebar')?.classList.contains('open') || false;
-  const documentViewer = root.querySelector('.suggestion-image-preview');
-  documentViewer?.remove();
   const template = document.createElement('template');
   template.innerHTML = html + '<div id="toast" role="status" aria-live="polite"></div>';
   morphChildren(root, template.content);
-  if (documentViewer) root.appendChild(documentViewer);
   if (sidebarWasOpen) {
     root.querySelector('.sidebar')?.classList.add('open');
     root.querySelector('.sidebar-backdrop')?.classList.add('visible');
