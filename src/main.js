@@ -1996,14 +1996,42 @@ function profilePermissionMessage(error) {
   return error?.message || 'Не удалось сохранить изменения профиля.';
 }
 
+async function compressAvatarImage(file) {
+  if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type)) throw new Error('Выбери PNG, JPG, WebP или AVIF.');
+  if (typeof createImageBitmap !== 'function') throw new Error('Браузер не поддерживает автоматическое сжатие изображений.');
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const maxSide = 1600;
+    let scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    let blob = null;
+    for (let attempt = 0; attempt < 9; attempt++) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Не удалось обработать изображение.');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', Math.max(0.4, 0.86 - attempt * 0.06)));
+      if (blob && blob.size <= 300 * 1024) break;
+      scale *= 0.82;
+    }
+    if (!blob || blob.size > 300 * 1024) throw new Error('Не удалось сжать фото до 300 КБ. Попробуй другое изображение.');
+    return new File([blob], (file.name.replace(/\.[^.]+$/, '') || 'avatar') + '.webp', { type: 'image/webp', lastModified: Date.now() });
+  } finally { bitmap?.close?.(); }
+}
+
 async function uploadProfileAvatar(file) {
+  try { file = await compressAvatarImage(file); } catch (error) { return notify(error.message || 'Не удалось сжать фото.', 'error'); }
   if (!state.user?.id) return;
   if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type) || file.size > 300 * 1024) {
     return notify('Выбери PNG, JPG, WebP или AVIF размером до 300 КБ.', 'error');
   }
   setBusy(true);
   try {
-    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' })[file.type];
+    const ext = 'webp';
     const path = state.user.id + '/' + crypto.randomUUID() + '.' + ext;
     const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, {
       cacheControl: '3600', upsert: false, contentType: file.type
@@ -2026,6 +2054,7 @@ async function uploadProfileAvatar(file) {
 }
 
 async function uploadMemberAvatar(file, userId) {
+  try { file = await compressAvatarImage(file); } catch (error) { return notify(error.message || 'Не удалось сжать фото.', 'error'); }
   if (state.role !== 'leader' || !state.group?.id || !userId || userId === state.user?.id) return;
   if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type) || file.size > 300 * 1024) {
     return notify('Выбери PNG, JPG, WebP или AVIF размером до 300 КБ.', 'error');
