@@ -618,7 +618,7 @@ function renderMaterialItem(item) {
   const detail = isFile
     ? [item.fileName || 'Файл', formatFileSize(item.size)].join(' · ')
     : (item.externalUrl || 'Внешняя ссылка');
-  const canPreview = isFile && /\\.(pdf|pptx?|docx?|xlsx?|jpe?g|png|webp|txt)$/i.test(item.fileName || item.title || '');
+  const canPreview = isFile && /\.(pdf|pptx?|docx?|xlsx?|jpe?g|png|webp|txt)$/i.test(item.fileName || item.title || '');
   const action = isFile
     ? '<button type="button" class="btn ghost material-open" data-action="download-material" data-id="' + esc(item.id) + '">' + (canPreview ? 'Открыть' : 'Скачать') + '</button>'
     : (safeUrl
@@ -752,7 +752,7 @@ async function openGroupMaterial(materialId) {
   const item = state.materials.find(material => material.id === materialId);
   if (!item?.storagePath || item.fileStorage !== 'supabase-storage') return notify('Файл не найден.', 'error');
   const fileName = item.fileName || item.title || 'Материал';
-  const ext = (fileName.match(/\\.([^.]+)$/)?.[1] || '').toLowerCase();
+  const ext = (fileName.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
   const previewable = ['pdf','ppt','pptx','doc','docx','xls','xlsx','jpg','jpeg','png','webp','txt'].includes(ext);
   setBusy(true);
   try {
