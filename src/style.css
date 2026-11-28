@@ -2222,3 +2222,19 @@
 .task-edit-form textarea,.task-edit-form input{width:100%;min-width:0}
 .task-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
 .task-card-actions>[data-action="edit-task"]{white-space:nowrap}
+
+
+/* Full-width, comfortable homework editor */
+.task-card:has(.task-edit-form){align-items:stretch}
+.task-card:has(.task-edit-form) .task-copy{flex:1 1 100%;width:100%;max-width:none;min-width:0}
+.task-card:has(.task-edit-form) .task-card-actions{flex:0 0 auto}
+.task-edit-form{width:100%;max-width:none;min-width:0;gap:18px}
+.task-edit-form label{width:100%;min-width:0;font-size:15px}
+.task-edit-form textarea{display:block;width:100%;min-height:220px;padding:16px 18px;line-height:1.55;resize:vertical;border-radius:12px}
+.task-edit-form input{display:block;width:100%;min-height:48px;padding:12px 16px}
+.task-edit-actions{margin-top:2px}
+@media(max-width:700px){
+  .task-card:has(.task-edit-form){display:block}
+  .task-card:has(.task-edit-form) .task-card-actions{display:none}
+  .task-edit-form textarea{min-height:190px}
+}
