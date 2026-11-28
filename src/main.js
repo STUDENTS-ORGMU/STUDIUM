@@ -1709,7 +1709,7 @@ async function exportAttendanceReport(month) {
 
   setBusy(true);
   try {
-    const [recordsSnapshot, responsesSnapshot] = await Promise.all([
+    const [recordsSnapshot, responsesSnapshot, archivedLessonsSnapshot] = await Promise.all([
       getDocs(query(
         collection(db, 'groups', state.group.id, 'attendanceRecords'),
         where('lessonDate', '>=', fromDate),
@@ -1719,7 +1719,8 @@ async function exportAttendanceReport(month) {
         collection(db, 'groups', state.group.id, 'attendanceResponses'),
         where('lessonDate', '>=', fromDate),
         where('lessonDate', '<=', toDate)
-      ))
+      )),
+      getDocs(collection(db, 'groups', state.group.id, 'archivedLessons'))
     ]);
     const officialRecords = recordsSnapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     const studentResponses = responsesSnapshot.docs
@@ -1745,7 +1746,13 @@ async function exportAttendanceReport(month) {
       members: state.groupMembers.filter(member =>
         (member.id || member.userId) !== '5394ec65-4ea6-4e32-b08b-0f4471d0b8fd'
       ),
-      lessons: state.lessons,
+      lessons: [
+        ...state.lessons,
+        ...archivedLessonsSnapshot.docs.map(item => {
+          const archived = item.data();
+          return { ...archived, id: archived.lessonId || item.id };
+        }).filter(archived => !state.lessons.some(lesson => lesson.id === archived.id))
+      ],
       records: reportRecords,
       specialty: state.group.specialty || '',
       course: state.group.course || ''
@@ -2776,28 +2783,28 @@ async function deleteLesson(lessonId) {
 
   setBusy(true);
   try {
-    const [responses, records] = await Promise.all([
-      getDocs(query(collection(db, 'groups', state.group.id, 'attendanceResponses'), where('lessonId', '==', lessonId))),
-      getDocs(query(collection(db, 'groups', state.group.id, 'attendanceRecords'), where('lessonId', '==', lessonId)))
-    ]);
-    const refs = [
-      ...responses.docs.map(item => item.ref),
-      ...records.docs.map(item => item.ref),
-      groupDocument('lessons', lessonId)
-    ];
-
-    // Delete records in small sequential batches through the Supabase data adapter.
-    for (let offset = 0; offset < refs.length; offset += 450) {
-      const batch = writeBatch(db);
-      refs.slice(offset, offset + 450).forEach(ref => batch.delete(ref));
-      await batch.commit();
-    }
+    // Keep a snapshot of the lesson so its saved attendance can still be
+    // resolved in monthly Excel reports after it disappears from the schedule.
+    const archived = {
+      lessonId: lesson.id,
+      subject: lesson.subject || '',
+      lessonType: lesson.lessonType || 'lecture',
+      startsAt: lesson.startsAt || '',
+      endsAt: lesson.endsAt || '',
+      periodCount: lesson.periodCount || 1,
+      weekday: lesson.weekday ?? null,
+      weekNumber: lesson.weekNumber ?? null,
+      room: lesson.room || '',
+      archivedAt: new Date().toISOString()
+    };
+    await addDoc(groupCollection('archivedLessons'), archived);
+    // Delete only the schedule entry. Attendance responses and official marks
+    // remain untouched in the database and in the current client state.
+    await deleteDoc(groupDocument('lessons', lessonId));
 
     state.lessons = state.lessons.filter(item => item.id !== lessonId);
-    state.attendance = state.attendance.filter(item => item.lessonId !== lessonId);
-    state.attendanceRecords = state.attendanceRecords.filter(item => item.lessonId !== lessonId);
     if (state.selectedScheduleLessonId === lessonId) state.selectedScheduleLessonId = null;
-    notify('Пара и связанные отметки удалены.', 'success');
+    notify('Пара удалена из расписания. История посещаемости сохранена.', 'success');
     refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM delete lesson failed:', error);
