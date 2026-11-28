@@ -2154,3 +2154,17 @@
 @media(max-width:680px){
   .schedule-homework-preview>strong{-webkit-line-clamp:2}
 }
+
+
+/* Compact long task details in the overview deadline statistic. */
+.stats .date-stat-detail{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  max-width:100%;
+  line-height:1.4;
+  min-width:0;
+}
+.stats article{min-width:0;overflow:hidden}
