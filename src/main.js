@@ -608,8 +608,9 @@ function renderMaterialItem(item) {
   const detail = isFile
     ? [item.fileName || 'Файл', item.size ? (item.size / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ' : 'Файл'].join(' · ')
     : (item.externalUrl || 'Внешняя ссылка');
+  const isPowerPoint = /\\.pptx?$/i.test(item.fileName || item.title || '');
   const action = isFile
-    ? '<button type="button" class="btn ghost material-open" data-action="download-material" data-id="' + esc(item.id) + '">Скачать</button>'
+    ? '<button type="button" class="btn ghost material-open" data-action="download-material" data-id="' + esc(item.id) + '">' + (isPowerPoint ? 'Открыть презентацию' : 'Скачать') + '</button>'
     : (safeUrl
       ? '<a class="btn ghost material-open" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer">Открыть ссылку ↗</a>'
       : '<span class="material-invalid-link">Некорректная ссылка</span>');
@@ -740,19 +741,33 @@ async function addGroupMaterialLink(form) {
 async function openGroupMaterial(materialId) {
   const item = state.materials.find(material => material.id === materialId);
   if (!item?.storagePath || item.fileStorage !== 'supabase-storage') return notify('Файл не найден.', 'error');
+  const isPowerPoint = /\\.pptx?$/i.test(item.fileName || item.title || '');
+  // Open a tab synchronously from the click so the browser does not block the Office viewer popup.
+  const viewerTab = isPowerPoint ? window.open('about:blank', '_blank') : null;
+  if (viewerTab) viewerTab.opener = null;
   setBusy(true);
   try {
-    const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(item.storagePath, 60);
+    const { data, error } = await supabase.storage.from('group-materials')
+      .createSignedUrl(item.storagePath, 3600, { download: false });
     if (error) throw error;
-    const link = document.createElement('a');
-    link.href = data.signedUrl;
-    link.download = item.fileName || item.title || 'material';
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } catch (error) { notify(error.message || 'Не удалось скачать файл.', 'error'); }
-  finally { setBusy(false); }
+    if (isPowerPoint && viewerTab) {
+      const officeViewerUrl = 'https://view.officeapps.live.com/op/view.aspx?src=' + encodeURIComponent(data.signedUrl);
+      viewerTab.location.replace(officeViewerUrl);
+    } else {
+      if (viewerTab) viewerTab.close();
+      const link = document.createElement('a');
+      link.href = data.signedUrl;
+      link.download = item.fileName || item.title || 'material';
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (isPowerPoint && !viewerTab) notify('Браузер заблокировал окно просмотра. Презентация скачивается.', 'info');
+    }
+  } catch (error) {
+    if (viewerTab) viewerTab.close();
+    notify(error.message || 'Не удалось открыть файл.', 'error');
+  } finally { setBusy(false); }
 }
 
 async function deleteGroupMaterial(materialId) {
