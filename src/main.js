@@ -1688,12 +1688,17 @@ function renderAttendance() {
   const cards = lessons.map((lesson,index) => {
     const parts = attendanceParts(lesson);
     const partSummaries = parts.map(part => {
-      const resolved = attendanceMembers.map(member =>
-        attendanceItemForPart(state.attendance, lesson.id, member.id || member.userId, part.partKey, 'userId')
-      ).filter(Boolean);
-      const attending = resolved.filter(item => item.response === 'will_attend').length;
-      const missing = resolved.filter(item => item.response === 'will_miss').length;
-      const answered = attending + missing;
+      const resolved = attendanceMembers.map(member => {
+        const memberId = member.id || member.userId;
+        const response = attendanceItemForPart(state.attendance, lesson.id, memberId, part.partKey, 'userId');
+        const official = attendanceItemForPart(state.attendanceRecords, lesson.id, memberId, part.partKey, 'studentId');
+        return { response, official };
+      });
+      const attending = resolved.filter(item => item.response?.response === 'will_attend').length;
+      const missing = resolved.filter(item => item.response?.response === 'will_miss').length;
+      // "Отметились" includes both student replies and official register marks.
+      // This ensures a leader's official mark is reflected even without a self-response.
+      const answered = resolved.filter(item => item.response || item.official?.status).length;
       return parts.length > 1
         ? '<small>' + esc(part.label) + ': будут ' + attending + ' · не будут ' + missing + ' · отметились ' + answered + '</small>'
         : '<small>Будут: ' + attending + ' · Не будут: ' + missing + ' · Отметились: ' + answered + '</small>';
