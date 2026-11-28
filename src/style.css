@@ -2100,3 +2100,9 @@
   background: color-mix(in srgb, var(--theme-accent) 18%, var(--soft)) !important;
   border-color: var(--theme-accent) !important;
 }
+
+
+/* Show the next calendar date beneath each weekday in the schedule. */
+.schedule-day-heading{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.schedule-day-date{font-size:10px;font-weight:600;line-height:1.25;color:var(--muted);text-transform:none;letter-spacing:0}
+.schedule-day.is-today .schedule-day-date{color:var(--ink)}
