@@ -1708,17 +1708,34 @@ async function exportAttendanceReport(month) {
 
   setBusy(true);
   try {
-    const recordsSnapshot = await getDocs(query(
-      collection(db, 'groups', state.group.id, 'attendanceRecords'),
-      where('lessonDate', '>=', fromDate),
-      where('lessonDate', '<=', toDate)
-    ));
-    // Report strictly follows the leader's official journal buttons.
-    // Student self-reported answers create source='student_response' records
-    // and are intentionally excluded from this export.
-    const leaderRecords = recordsSnapshot.docs
+    const [recordsSnapshot, responsesSnapshot] = await Promise.all([
+      getDocs(query(
+        collection(db, 'groups', state.group.id, 'attendanceRecords'),
+        where('lessonDate', '>=', fromDate),
+        where('lessonDate', '<=', toDate)
+      )),
+      getDocs(query(
+        collection(db, 'groups', state.group.id, 'attendanceResponses'),
+        where('lessonDate', '>=', fromDate),
+        where('lessonDate', '<=', toDate)
+      ))
+    ]);
+    const officialRecords = recordsSnapshot.docs.map(item => ({ id: item.id, ...item.data() }));
+    const studentResponses = responsesSnapshot.docs
       .map(item => ({ id: item.id, ...item.data() }))
-      .filter(item => item.source === 'leader');
+      .filter(item => ['will_attend', 'will_miss'].includes(item.response))
+      .map(item => ({
+        id: item.id,
+        studentId: item.userId,
+        lessonId: item.lessonId,
+        lessonDate: item.lessonDate,
+        ...(item.partKey ? { partKey: item.partKey } : {}),
+        status: item.response === 'will_attend' ? 'present' : 'absent',
+        source: 'student_response'
+      }));
+    // Student replies provide the default attendance. Official leader
+    // journal records override the reply for the same student and lesson part.
+    const reportRecords = [...studentResponses, ...officialRecords];
 
     const result = await downloadAttendanceReport({
       month,
@@ -1728,7 +1745,7 @@ async function exportAttendanceReport(month) {
         (member.id || member.userId) !== '5394ec65-4ea6-4e32-b08b-0f4471d0b8fd'
       ),
       lessons: state.lessons,
-      records: leaderRecords,
+      records: reportRecords,
       specialty: state.group.specialty || '',
       course: state.group.course || ''
     });
