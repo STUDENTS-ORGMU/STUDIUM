@@ -1505,15 +1505,19 @@ function renderAttendanceRoster(lesson, partKey = null) {
     const name = member.displayName || member.fullName || member.username || 'Участник';
     const response = responses.get(userId)?.response || '';
     const officialStatus = records.get(userId)?.status || '';
-    // Student response preselects a provisional register button. The leader's
-    // official mark always takes precedence and can be changed independently.
-    const suggestedStatus = response === 'will_attend' ? 'present'
-      : (response === 'will_miss' ? 'absent' : '');
+    const isLeaderSelf = state.role === 'leader' && userId === state.user.uid;
+    // Other students' replies can suggest a provisional mark. For the leader,
+    // only the official side-button mark is shown; an old self-reply is ignored.
+    const suggestedStatus = isLeaderSelf ? ''
+      : (response === 'will_attend' ? 'present' : (response === 'will_miss' ? 'absent' : ''));
     const role = member.role === 'leader' ? '<span class="roster-role">Староста</span>' : '';
-    const responseText = response === 'will_attend' ? 'Ответ: будет на этой части'
-      : (response === 'will_miss' ? 'Ответ: не будет на этой части · причину обсудить со старостой' : 'Ответ: пока не дан');
-    const responseClass = response === 'will_attend' ? ' positive'
-      : (response === 'will_miss' ? ' negative' : '');
+    const responseText = isLeaderSelf
+      ? (officialStatus ? 'Моя отметка: ' + attendanceStatusLabel(officialStatus) : 'Моя отметка: пока не выставлена')
+      : (response === 'will_attend' ? 'Ответ: будет на этой части'
+        : (response === 'will_miss' ? 'Ответ: не будет на этой части · причину обсудить со старостой' : 'Ответ: пока не дан'));
+    const responseClass = isLeaderSelf
+      ? (officialStatus === 'present' ? ' positive' : (officialStatus === 'absent' ? ' negative' : ''))
+      : (response === 'will_attend' ? ' positive' : (response === 'will_miss' ? ' negative' : ''));
     const lateNote = officialStatus === 'late' ? '<span class="roster-late-note">Последняя отметка: опоздал</span>' : '';
     const mark = (value, label, cls) => {
       const isOfficial = officialStatus === value;
