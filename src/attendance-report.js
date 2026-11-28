@@ -307,37 +307,6 @@ function buildAttendanceWorkbook(ExcelJS, { month, groupName, leaderName, member
     to: { row: lastDataRow, column: 36 }
   };
 
-  const detail = workbook.addWorksheet('Подробно', {
-    views: [{ state: 'frozen', ySplit: 1 }],
-    properties: { defaultRowHeight: 18 }
-  });
-  detail.columns = [
-    { header: 'ФИО', key: 'name', width: 34 },
-    { header: 'Дата', key: 'date', width: 18 },
-    { header: 'Вид занятия', key: 'type', width: 16 },
-    { header: 'Предмет', key: 'subject', width: 34 },
-    { header: 'Часы', key: 'hours', width: 10 },
-    { header: 'Пар', key: 'pairs', width: 9 },
-    { header: 'Причина', key: 'reason', width: 18 }
-  ];
-  detail.getRow(1).font = { name: 'Arial', size: 10, bold: true };
-  detail.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAEAEA' } };
-  detail.getRow(1).alignment = { horizontal: 'center', vertical: 'middle' };
-  detail.getRow(1).height = 23;
-  detailedRows.forEach(row => detail.addRow(row));
-  const detailLastRow = Math.max(detail.rowCount, 1);
-  detail.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-    row.font = { name: 'Arial', size: 9 };
-    row.alignment = { vertical: 'middle' };
-    row.getCell(5).alignment = { horizontal: 'center', vertical: 'middle' };
-    row.getCell(6).alignment = { horizontal: 'center', vertical: 'middle' };
-  });
-  addBorders(detail, 1, 1, detailLastRow, 7, 'D4D4D4');
-  detail.autoFilter = { from: 'A1', to: 'G' + detailLastRow };
-
-  const note = detail.addRow(['', '', '', '', '', '', '']);
-  note.height = 6;
 
   return workbook;
 }
