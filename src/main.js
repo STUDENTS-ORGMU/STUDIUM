@@ -2569,9 +2569,25 @@ function bindEvents() {
       const suggestion = state.suggestions.find(item => item.id === button.dataset.suggestionId);
       const file = suggestion?.attachments?.[Number(button.dataset.attachmentIndex)];
       if (!file?.storagePath) return notify('Файл не найден.', 'error');
-      const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 60);
+      const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 300);
       if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
+      const imageFile = /\\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(file.name || file.storagePath);
+      if (imageFile) {
+        root.querySelector('.suggestion-image-preview')?.remove();
+        root.insertAdjacentHTML('beforeend',
+          '<div class="suggestion-image-preview" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">' +
+            '<button type="button" class="suggestion-image-backdrop" data-action="close-suggestion-image" aria-label="Закрыть просмотр"></button>' +
+            '<div class="suggestion-image-dialog"><button type="button" class="suggestion-image-close" data-action="close-suggestion-image" aria-label="Закрыть">×</button>' +
+            '<img src="' + esc(data.signedUrl) + '" alt="' + esc(file.name || 'Фотография к домашнему заданию') + '">' +
+            '<p>' + esc(file.name || 'Фотография') + '</p></div></div>');
+        return;
+      }
       window.open(data.signedUrl, '_blank', 'noopener');
+      return;
+    }
+
+    if (button.dataset.action === 'close-suggestion-image') {
+      root.querySelector('.suggestion-image-preview')?.remove();
       return;
     }
 
