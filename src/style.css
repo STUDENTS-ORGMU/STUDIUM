@@ -2271,3 +2271,45 @@
 }
 .schedule-lesson.double-period .schedule-homework-preview>small{display:none}
 .schedule-lesson.double-period .schedule-homework-action{margin-top:4px;flex:0 0 auto}
+
+
+/* Fixed lesson-card sizing: homework must never stretch timetable rows */
+.schedule-slots{
+  grid-template-rows:repeat(4,minmax(0,1fr));
+  min-height:0;
+  align-content:stretch;
+}
+.schedule-slots>.schedule-lesson,
+.schedule-slots>.schedule-empty-slot,
+.schedule-slots>.schedule-cell-editor{
+  min-height:0;
+  height:100%;
+  max-height:100%;
+  box-sizing:border-box;
+}
+.schedule-lesson{
+  min-height:0;
+  max-height:100%;
+  box-sizing:border-box;
+}
+.schedule-lesson.double-period{
+  min-height:0;
+  max-height:100%;
+  overflow:hidden;
+}
+.schedule-homework-preview{
+  min-height:0;
+  max-height:52px;
+  flex:0 1 auto;
+  overflow:hidden;
+}
+.schedule-homework-preview>strong{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  max-width:100%;
+}
+.schedule-homework-preview>small{
+  display:none;
+}
