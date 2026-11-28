@@ -190,7 +190,7 @@ function buildAttendanceWorkbook(ExcelJS, { month, groupName, leaderName, member
   workbook.modified = new Date();
 
   const sheet = workbook.addWorksheet('Ведомость ' + month, {
-    views: [{ state: 'frozen', xSplit: 2, ySplit: 6 }],
+    views: [{ state: 'frozen', xSplit: 2, ySplit: 6, topLeftCell: 'C7', zoomScale: 80 }],
     pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
     properties: { defaultRowHeight: 18 }
   });
@@ -299,12 +299,6 @@ function buildAttendanceWorkbook(ExcelJS, { month, groupName, leaderName, member
   sheet.getCell(footerRow + 3, 2).font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF555555' } };
   sheet.getCell(footerRow + 3, 2).alignment = { wrapText: true, vertical: 'middle' };
   sheet.getRow(footerRow + 3).height = 25;
-
-  sheet.autoFilter = {
-    from: { row: 6, column: 1 },
-    to: { row: lastDataRow, column: 36 }
-  };
-
 
   return workbook;
 }
