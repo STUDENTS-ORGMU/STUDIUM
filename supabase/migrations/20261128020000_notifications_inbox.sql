@@ -25,7 +25,8 @@ create policy "users mark own notifications read" on public.notifications
   for update to authenticated using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 revoke all on public.notifications from anon, authenticated;
-grant select, update on public.notifications to authenticated;
+grant select on public.notifications to authenticated;
+grant update (read_at) on public.notifications to authenticated;
 
 -- Notify group members when a homework suggestion receives a final decision
 -- or when a lesson is added/changed. The trigger runs with table-owner rights
@@ -51,7 +52,7 @@ begin
     old_status := old.data->>'status';
     new_status := new.data->>'status';
     if old_status = 'pending' and new_status in ('approved','rejected') then
-      suggestion_owner := coalesce(new.owner_user_id, nullif(new.data->>'submittedBy','')::uuid);
+      suggestion_owner := coalesce(nullif(new.data->>'submittedBy','')::uuid, new.owner_user_id);
       if suggestion_owner is not null then
         insert into public.notifications(group_id,user_id,actor_id,type,title,body,metadata)
         values (
@@ -104,7 +105,7 @@ declare
 begin
   if new.role <> 'student' then return new; end if;
   joined_name := coalesce(nullif(new.display_name,''),'Новый студент');
-  for recipient_id in select user_id from public.group_members where group_id = new.group_id
+  for recipient_id in select user_id from public.group_members where group_id = new.group_id and user_id <> new.user_id
   loop
     insert into public.notifications(group_id,user_id,actor_id,type,title,body,metadata)
     values(new.group_id,recipient_id,new.user_id,'member_joined','Новый одногруппник',
