@@ -1845,3 +1845,17 @@
 
 .inbox-delete-button{flex:0 0 auto;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--muted);padding:8px 10px;font:600 10px Manrope,sans-serif}.inbox-delete-button:hover{border-color:#bd443c;color:#bd443c}
 @media(max-width:680px){.inbox-delete-button{margin-left:41px}}
+
+
+/* Telegram-style reactions on group announcements */
+.inbox-reactions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;position:relative}
+.reaction-chip,.reaction-add,.reaction-picker button{min-width:38px;height:32px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;font:600 13px Manrope,sans-serif;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.reaction-chip span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.reaction-chip:hover,.reaction-add:hover,.reaction-picker button:hover{border-color:var(--theme-accent);transform:translateY(-1px)}
+.reaction-chip.active{background:var(--soft);border-color:var(--theme-accent);box-shadow:inset 0 0 0 1px var(--theme-accent)}
+.reaction-chip.active span{color:var(--ink)}
+.reaction-add{width:32px;min-width:32px;padding:0;font-size:18px;color:var(--muted)}
+.reaction-add.active{border-color:var(--theme-accent);background:var(--soft)}
+.reaction-picker{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:7px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #00000012}
+.reaction-picker button{width:36px;min-width:36px;padding:0;font-size:17px}
+@media(max-width:680px){.inbox-reactions{gap:5px;margin-top:10px}.reaction-chip,.reaction-add{height:30px;min-width:34px;padding:0 8px}.reaction-add{width:30px;padding:0}.reaction-picker{gap:4px;padding:5px}.reaction-picker button{width:32px;min-width:32px;height:30px}}
