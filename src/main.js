@@ -2572,7 +2572,7 @@ function sanitizeDocumentHtml(html) {
   doc.querySelectorAll('script,iframe,object,embed,form,meta,link').forEach(node => node.remove());
   doc.body.querySelectorAll('*').forEach(node => {
     [...node.attributes].forEach(attr => {
-      if (/^on/i.test(attr.name) || ((attr.name === 'href' || attr.name === 'src') && /^\\s*javascript:/i.test(attr.value))) {
+      if (/^on/i.test(attr.name) || ((attr.name === 'href' || attr.name === 'src') && /^\s*javascript:/i.test(attr.value))) {
         node.removeAttribute(attr.name);
       }
     });
