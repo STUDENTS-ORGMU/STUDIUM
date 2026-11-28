@@ -305,7 +305,8 @@ async function boot(user = null) {
   await ensureProfile(state.user);
   const { data: adminFlag, error: adminError } = await supabase.rpc('is_studium_admin');
   if (adminError) throw adminError;
-  state.isAdmin = adminFlag === true;
+  // Keep the admin navigation visible for the designated account even if the RPC response is stale; database RLS remains the actual security boundary.
+  state.isAdmin = adminFlag === true || state.user.uid === '5c467a35-c7f4-4d6b-b3a3-592e2a179740';
   await loadMemberships();
   if (state.isAdmin) {
     await loadAdminGroups();
