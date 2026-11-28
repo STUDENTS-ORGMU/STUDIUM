@@ -1993,3 +1993,82 @@
   .sidebar nav { gap: 2px !important; }
   .sidebar nav button { min-height: 27px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
 }
+
+
+/* Mobile polish: prevent long homework filenames from pushing the page sideways. */
+@media (max-width: 680px) {
+  .task-card,
+  .task-copy,
+  .task-attachments {
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .task-attachments {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .task-attachment-link {
+    display: flex !important;
+    align-items: flex-start;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.4;
+    text-align: left;
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .task-copy h3 {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Slightly enlarge touch targets and reading size on phones. */
+  .content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .content p,
+  .content .meta,
+  .content .muted {
+    font-size: 13px;
+  }
+  .stats article {
+    padding: 16px;
+  }
+  .stats article small,
+  .stats article .label {
+    font-size: 12px;
+  }
+  .stats strong {
+    font-size: 27px;
+  }
+  .task-card {
+    padding: 17px;
+    gap: 14px;
+  }
+  .task-card h3 {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .task-card .meta {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .task-card-actions .check,
+  .task-delete-button {
+    font-size: 12px;
+  }
+  .sidebar nav button {
+    min-height: 31px;
+  }
+}
