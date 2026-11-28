@@ -2376,3 +2376,12 @@
 .support-link strong{font-size:14px}.support-link small{font-size:11px;color:var(--muted)}
 .support-arrow{margin-left:auto;font-size:19px;color:var(--muted)}
 @media(max-width:760px){.sidebar-brand-row{padding-bottom:24px}.support-dialog{padding:24px}}
+
+
+/* Password visibility toggle */
+.password-input-wrap{position:relative;display:block;width:100%}
+.form .password-input-wrap>input{padding-right:46px}
+.password-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#85847e;padding:6px;cursor:pointer}
+.password-toggle:hover,.password-toggle.is-visible{background:var(--soft);color:var(--ink)}
+.password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.password-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
