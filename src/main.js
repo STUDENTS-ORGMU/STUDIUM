@@ -1588,15 +1588,9 @@ function renderAttendanceRoster(lesson, partKey = null) {
     const suggestedStatus = isLeaderSelf ? ''
       : (response === 'will_attend' ? 'present' : (response === 'will_miss' ? 'absent' : ''));
     const role = member.role === 'leader' ? '<span class="roster-role">Староста</span>' : '';
-    const responseText = isLeaderSelf
-      ? (response === 'will_attend' ? 'Мой ответ: буду на этой части'
-        : (response === 'will_miss' ? 'Мой ответ: не буду на этой части' : 'Мой ответ: пока не дан')) +
-        (officialStatus ? ' · Моя отметка: ' + attendanceStatusLabel(officialStatus) : '')
-      : (response === 'will_attend' ? 'Ответ: будет на этой части'
-        : (response === 'will_miss' ? 'Ответ: не будет на этой части · причину обсудить со старостой' : 'Ответ: пока не дан'));
-    const responseClass = isLeaderSelf
-      ? (response === 'will_attend' ? ' positive' : (response === 'will_miss' ? ' negative' : (officialStatus === 'present' ? ' positive' : (officialStatus === 'absent' ? ' negative' : ''))))
-      : (response === 'will_attend' ? ' positive' : (response === 'will_miss' ? ' negative' : ''));
+    const responseText = response === 'will_attend' ? 'Ответ: будет на этой части'
+      : (response === 'will_miss' ? 'Ответ: не будет на этой части · причину обсудить со старостой' : 'Ответ: пока не дан');
+    const responseClass = response === 'will_attend' ? ' positive' : (response === 'will_miss' ? ' negative' : '');
     const lateNote = officialStatus === 'late' ? '<span class="roster-late-note">Последняя отметка: опоздал</span>' : '';
     const mark = (value, label, cls) => {
       const isOfficial = officialStatus === value;
