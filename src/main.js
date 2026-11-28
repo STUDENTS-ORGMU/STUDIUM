@@ -372,13 +372,15 @@ async function loadGroupMembers() {
   const memberIds = memberRows.map(member => member.id).filter(Boolean);
   if (memberIds.length) {
     const { data: avatarProfiles, error } = await supabase.from('profiles')
-      .select('id, avatar_path').in('id', memberIds);
+      .select('id, avatar_path, full_name, patronymic, username').in('id', memberIds);
     if (error) throw error;
-    const avatarByUser = new Map((avatarProfiles || []).map(profile => [profile.id, profile.avatar_path]));
+    const profileByUser = new Map((avatarProfiles || []).map(profile => [profile.id, profile]));
     state.groupMembers = memberRows.map(member => {
+      const profile = profileByUser.get(member.id) || {};
       const groupAvatarPath = member.avatarPath || null;
-      const profileAvatarPath = avatarByUser.get(member.id) || null;
-      return { ...member, groupAvatarPath, profileAvatarPath, avatarPath: groupAvatarPath || profileAvatarPath };
+      const profileAvatarPath = profile.avatar_path || null;
+      const reactionDisplayName = [profile.full_name, profile.patronymic].filter(Boolean).join(' ') || profile.username || member.displayName || member.fullName || member.username || 'Участник';
+      return { ...member, reactionDisplayName, groupAvatarPath, profileAvatarPath, avatarPath: groupAvatarPath || profileAvatarPath };
     });
   } else state.groupMembers = memberRows;
   state.groupMembersLoaded = true;
@@ -805,13 +807,22 @@ function renderInbox() {
           (group.users.some(reaction => reaction.user_id === state.user.uid) ? ' active' : '') +
           '" data-reaction-event="' + esc(item.id) + '" data-reaction-emoji="' + group.emoji + '" title="' +
           group.users.length + ' реакций">' + group.emoji + ' <span>' + group.users.length + '</span></button>').join('');
+        const reactionNames = state.role === 'leader' ? grouped.map(group => {
+          const names = group.users.map(reaction => {
+            const member = state.groupMembers.find(person => person.id === reaction.user_id);
+            return member?.reactionDisplayName || 'Участник';
+          });
+          return '<div class="reaction-who-row"><span class="reaction-who-emoji">' + group.emoji + '</span><span>' +
+            esc(names.join(', ')) + '</span></div>';
+        }).join('') : '';
         const pickerOpen = state.reactionPickerEventId === item.id;
         const picker = pickerOpen ? '<div class="reaction-picker">' + reactionEmojis.map(emoji =>
           '<button type="button" data-reaction-event="' + esc(item.id) + '" data-reaction-emoji="' + emoji + '" aria-label="Поставить реакцию ' + emoji + '">' + emoji + '</button>'
         ).join('') + '</div>' : '';
         return '<div class="inbox-reactions">' + chips +
           '<button type="button" class="reaction-add' + (pickerOpen ? ' active' : '') + '" data-reaction-picker="' + esc(item.id) + '" aria-label="Добавить реакцию">＋</button>' +
-          picker + '</div>';
+          picker + '</div>' +
+          (reactionNames ? '<div class="reaction-who-list"><span class="reaction-who-title">Кто поставил реакции</span>' + reactionNames + '</div>' : '');
       })() : '') +
       '</div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
