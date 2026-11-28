@@ -68,6 +68,7 @@ const state = {
   liveUnsubscribers: [],
   liveSubscriptionToken: 0,
   collectionCache: new Map(),
+  groupMembersLoaded: false,
   deadlineMonth: today().slice(0, 7),
   selectedDeadlineDate: today()
 };
@@ -331,6 +332,7 @@ async function selectGroup(groupId) {
   if (!groupSnapshot.exists()) throw new Error('Учебная группа не найдена.');
   stopLiveHomeworkUpdates();
   state.collectionCache = new Map();
+  state.groupMembersLoaded = false;
   state.tasks = []; state.suggestions = []; state.lessons = []; state.progress = new Map();
   state.attendance = []; state.attendanceRecords = []; state.materials = []; state.makeups = [];
   state.groupMembers = [];
@@ -355,6 +357,7 @@ async function cachedGroupDocs(key, input) {
 }
 
 async function loadGroupMembers() {
+  if (state.groupMembersLoaded) return;
   const gid = state.group.id;
   const members = await cachedGroupDocs('members', collection(db, 'groups', gid, 'members'));
   if (state.group?.id !== gid) return;
@@ -371,6 +374,7 @@ async function loadGroupMembers() {
       return { ...member, groupAvatarPath, profileAvatarPath, avatarPath: groupAvatarPath || profileAvatarPath };
     });
   } else state.groupMembers = memberRows;
+  state.groupMembersLoaded = true;
 }
 
 async function ensureTabData(tab = state.tab) {
@@ -1864,7 +1868,8 @@ async function deleteTask(taskId) {
 
     await deleteDoc(doc(db, 'groups', state.group.id, 'tasks', taskId));
     notify('Домашнее задание удалено.', 'success');
-    await loadWorkspace();
+    state.tasks = state.tasks.filter(item => item.id !== taskId);
+    state.progress.delete(taskId);
     refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM: failed to delete task', error);
@@ -1947,7 +1952,9 @@ async function removeGroupMember(userId, memberName) {
       .eq('group_id', state.group.id)
       .eq('user_id', userId);
     if (error) throw error;
-    await loadWorkspace();
+    state.groupMembers = state.groupMembers.filter(member => member.id !== userId);
+    state.groupMembersLoaded = true;
+    state.collectionCache.delete('members');
     refreshActiveTab();
     notify('Студент удалён из группы.', 'success');
   } catch (error) {
@@ -2487,7 +2494,7 @@ async function submitLesson(form) {
   const endPeriod = schedulePeriods[endIndex - 1];
   setBusy(true);
   try {
-    await addDoc(groupCollection('lessons'), {
+    const lessonRef = await addDoc(groupCollection('lessons'), {
       subject: String(values.subject || '').trim(),
       lessonType: values.lessonType === 'seminar' ? 'seminar' : 'lecture',
       weekday,
@@ -2500,9 +2507,9 @@ async function submitLesson(form) {
       createdBy: state.user.uid,
       createdAt: serverTimestamp()
     });
+    state.lessons = [...state.lessons, { id: lessonRef.id, subject: String(values.subject || '').trim(), lessonType: values.lessonType === 'seminar' ? 'seminar' : 'lecture', weekday, weekNumber, startsAt: startPeriod.start, endsAt: endPeriod.end, periodCount, room: String(values.room || '').trim(), description: '', createdBy: state.user.uid, createdAt: new Date().toISOString() }];
     state.scheduleEditorSlot = null;
     notify('Пара добавлена в расписание.', 'success');
-    await loadWorkspace();
     refreshActiveTab();
   } catch (error) {
     notify(error.message || 'Не удалось добавить пару.', 'error');
@@ -2541,9 +2548,11 @@ async function deleteLesson(lessonId) {
       await batch.commit();
     }
 
+    state.lessons = state.lessons.filter(item => item.id !== lessonId);
+    state.attendance = state.attendance.filter(item => item.lessonId !== lessonId);
+    state.attendanceRecords = state.attendanceRecords.filter(item => item.lessonId !== lessonId);
     if (state.selectedScheduleLessonId === lessonId) state.selectedScheduleLessonId = null;
     notify('Пара и связанные отметки удалены.', 'success');
-    await loadWorkspace();
     refreshActiveTab();
   } catch (error) {
     console.error('STUDIUM delete lesson failed:', error);
