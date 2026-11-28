@@ -1840,6 +1840,9 @@ async function saveAttendance(lessonId, response, partKey = null) {
     // Refresh from Supabase as a consistency check; the confirmed local state
     // remains visible even if a subsequent read is delayed.
     try {
+      // Drop the cached attendance query before reloading; otherwise the
+      // previous snapshot can overwrite the freshly saved response in the UI.
+      state.collectionCache.delete('attendance:' + state.attendanceDate + ':' + (state.role === 'leader' ? 'leader' : state.user.uid));
       await loadWorkspace();
       refreshActiveTab();
     } catch (refreshError) {
@@ -1899,6 +1902,7 @@ async function saveAttendanceForAll(response) {
     refreshActiveTab();
 
     try {
+      state.collectionCache.delete('attendance:' + state.attendanceDate + ':' + (state.role === 'leader' ? 'leader' : state.user.uid));
       await loadWorkspace();
       refreshActiveTab();
     } catch (refreshError) {
