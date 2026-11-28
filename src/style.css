@@ -2168,3 +2168,41 @@
   min-width:0;
 }
 .stats article{min-width:0;overflow:hidden}
+
+
+/* Mobile inbox layout: reserve the full card width for announcement text. */
+@media(max-width:680px){
+  .inbox-item{
+    display:grid;
+    grid-template-columns:32px minmax(0,1fr);
+    align-items:start;
+    column-gap:10px;
+    row-gap:10px;
+    padding:12px;
+  }
+  .inbox-item-icon{grid-column:1;grid-row:1;width:32px;height:32px;flex:none}
+  .inbox-item-content{
+    grid-column:2;
+    grid-row:1;
+    width:auto;
+    min-width:0;
+    max-width:100%;
+    flex:none;
+  }
+  .inbox-item-meta{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    justify-content:flex-start;
+    gap:3px 8px;
+    min-width:0;
+  }
+  .inbox-item-meta time{white-space:normal;overflow-wrap:anywhere}
+  .inbox-item h3,.inbox-item p{width:100%;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+  .inbox-read-button,.inbox-read-label,.inbox-delete-button{
+    grid-column:2;
+    margin:0;
+    justify-self:start;
+    max-width:100%;
+  }
+}
