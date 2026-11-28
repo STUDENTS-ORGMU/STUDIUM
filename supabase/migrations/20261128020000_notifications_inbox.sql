@@ -120,7 +120,7 @@ create trigger group_member_join_notification
   for each row execute function public.notify_new_group_member();
 
 -- A single announcement is stored as an inbox item for every group member.
-create or replace function public.create_group_announcement(p_title text, p_body text)
+create or replace function public.create_group_announcement(p_group_id text, p_title text, p_body text)
 returns integer
 language plpgsql
 security definer
@@ -130,7 +130,7 @@ declare
   inserted_count integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
-  if not public.is_group_leader((select gm.group_id from public.group_members gm where gm.user_id=auth.uid() and gm.role='leader' limit 1)) then
+  if not public.is_group_leader(p_group_id) then
     raise exception 'Only a group leader can send announcements';
   end if;
   if length(btrim(coalesce(p_title,''))) < 2 or length(btrim(coalesce(p_title,''))) > 120 then
@@ -142,14 +142,10 @@ begin
   insert into public.notifications(group_id,user_id,actor_id,type,title,body,metadata)
   select gm.group_id,gm.user_id,auth.uid(),'announcement',btrim(p_title),btrim(p_body),'{}'::jsonb
   from public.group_members gm
-  where gm.group_id = (
-    select group_id from public.group_members
-    where user_id=auth.uid() and role='leader'
-    order by joined_at limit 1
-  );
+  where gm.group_id = p_group_id;
   get diagnostics inserted_count = row_count;
   return inserted_count;
 end;
 $$;
-revoke all on function public.create_group_announcement(text,text) from public, anon;
-grant execute on function public.create_group_announcement(text,text) to authenticated;
+revoke all on function public.create_group_announcement(text,text,text) from public, anon;
+grant execute on function public.create_group_announcement(text,text,text) to authenticated;
