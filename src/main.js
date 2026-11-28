@@ -56,6 +56,7 @@ const state = {
   attendance: [],
   attendanceRecords: [],
   materials: [],
+  notifications: [],
   taskFiles: [],
   editingSuggestionId: null,
   editingSuggestionFiles: { existing: [], added: [] },
@@ -441,6 +442,11 @@ async function ensureTabData(tab = state.tab) {
     add('materials', query(materialsRef, orderBy('createdAt', 'desc')), 'Материалы группы',
       snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
   }
+  if (tab === 'inbox') {
+    jobs.push(supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id')
+      .eq('group_id', gid).order('created_at', { ascending: false }).limit(100)
+      .then(({ data, error }) => { if (error) throw error; if (state.group?.id === gid) state.notifications = data || []; }));
+  }
   if (tab === 'manage') jobs.push(loadGroupMembers());
   await Promise.all(jobs);
 }
@@ -455,6 +461,7 @@ function sidebarIcon(name) {
   const paths = {
     overview: '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/>',
     deadlines: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/>',
+    inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M14 14h2M8 17h3"/>',
     moderation: '<path d="M9 12l2 2 4-4"/><path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6z"/>',
     attendance: '<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V7M16 15V9"/>',
@@ -482,6 +489,7 @@ function renderWorkspace() {
   const name = displayFullName(state.profile);
   const mainTabs = [
     navButton('overview', 'overview', 'Обзор'),
+    navButton('inbox', 'inbox', 'Почта' + (state.notifications.filter(item => !item.read_at).length ? '<b>' + state.notifications.filter(item => !item.read_at).length + '</b>' : '')),
     navButton('deadlines', 'deadlines', 'Календарь дедлайнов'),
     navButton('schedule', 'schedule', 'Расписание и ДЗ')
   ].join('');
@@ -736,6 +744,7 @@ async function deleteMakeup(id) {
 
 function renderCurrentTab() {
   if (state.tab === 'appearance') return renderAppearance();
+  if (state.tab === 'inbox') return renderInbox();
   if (state.tab === 'profile') return renderProfile();
   if (state.tab === 'deadlines') return renderDeadlines();
   if (state.tab === 'tasks' || state.tab === 'schedule') return renderSchedule();
