@@ -1244,13 +1244,14 @@ function renderOverview() {
     : '';
   const hour = new Date().getHours();
   const greeting = hour >= 5 && hour < 12
-    ? 'Доброе утро ☀️'
+    ? { title: 'Доброе утро', emoji: '☀️', note: 'Пусть день начнётся продуктивно' }
     : hour >= 12 && hour < 18
-      ? 'Добрый день 🌤️'
+      ? { title: 'Добрый день', emoji: '🌤️', note: 'Самое время для новых достижений' }
       : hour >= 18 && hour < 23
-        ? 'Добрый вечер 🌆'
-        : 'Доброй ночи 🌙';
-  return heading('STUDIUM / ОБЗОР', greeting, esc(displayFullName(state.profile)), '<button class="btn primary" data-tab="tasks">Открыть задания →</button>') +
+        ? { title: 'Добрый вечер', emoji: '🌆', note: 'Удачного завершения дня' }
+        : { title: 'Доброй ночи', emoji: '🌙', note: 'Пора немного отдохнуть' };
+  const welcome = '<section class="overview-welcome"><div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p><h1>' + greeting.title + ' <span class="welcome-emoji">' + greeting.emoji + '</span></h1><p class="welcome-name">' + esc(displayFullName(state.profile)) + '</p><p class="welcome-note">' + greeting.note + '</p></div><div class="welcome-decoration" aria-hidden="true">' + greeting.emoji + '</div><button class="btn primary" data-tab="tasks">Открыть задания <span aria-hidden="true">→</span></button></section>';
+  return welcome +
     '<div class="stats"><article><small>Заданий в группе</small><strong>' + state.tasks.length + '</strong></article><article><small>Выполнено тобой</small><strong>' + completed + '</strong></article><article><small>Ближайший дедлайн</small><strong class="date-stat">' + esc(deadlineDate ? dateText(deadlineDate) : 'Нет заданий') + '</strong>' + deadlineDetail + '</article>' + moderationStat + studentLessonStat + '</div>' +
     '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' + taskCards(state.tasks.slice(0,3)) + '</section>';
 }
