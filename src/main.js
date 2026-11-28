@@ -1773,10 +1773,19 @@ function renderAttendance() {
         const official = attendanceItemForPart(state.attendanceRecords, lesson.id, memberId, part.partKey, 'studentId');
         return { response, official, isLeaderSelf: memberId === state.user.uid };
       });
-      const attending = resolved.filter(item => item.response?.response === 'will_attend').length;
-      const missing = resolved.filter(item => item.response?.response === 'will_miss').length;
-      // Keep the existing student-response count for everyone. Only add the
-      // current leader's official register mark when they have no self-response.
+      // For students, count their own "Буду / Не буду" replies.
+      // For the leader's own row, use the official journal mark if no self-reply exists.
+      const leaderMarkCountsAsPresent = item =>
+        state.role === 'leader' && item.isLeaderSelf && !item.response && item.official?.status === 'present';
+      const leaderMarkCountsAsMissing = item =>
+        state.role === 'leader' && item.isLeaderSelf && !item.response &&
+        ['absent', 'excused'].includes(item.official?.status);
+      const attending = resolved.filter(item =>
+        item.response?.response === 'will_attend' || leaderMarkCountsAsPresent(item)
+      ).length;
+      const missing = resolved.filter(item =>
+        item.response?.response === 'will_miss' || leaderMarkCountsAsMissing(item)
+      ).length;
       const answered = resolved.filter(item =>
         item.response || (state.role === 'leader' && item.isLeaderSelf && item.official?.status)
       ).length;
