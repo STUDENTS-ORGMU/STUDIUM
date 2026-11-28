@@ -2922,6 +2922,7 @@ async function openHomeworkAttachment(file) {
   const image = /^(png|jpe?g|webp|avif|gif|bmp)$/.test(ext);
   const pdf = ext === 'pdf';
   const docx = ext === 'docx';
+  const powerpoint = /^(ppt|pptx)$/.test(ext);
   const textFile = /^(txt|md|csv|json|log)$/.test(ext);
   const preview = root.querySelector('.suggestion-image-preview');
   preview?.remove();
@@ -2951,6 +2952,9 @@ async function openHomeworkAttachment(file) {
       if (!response.ok) throw new Error('Не удалось загрузить текстовый файл.');
       const text = await response.text();
       content.innerHTML = '<pre class="document-viewer-text">' + esc(text) + '</pre>';
+    } else if (powerpoint) {
+      const officeViewerUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(data.signedUrl);
+      content.innerHTML = '<iframe class="document-viewer-pdf document-viewer-office" title="' + esc(name) + '" src="' + esc(officeViewerUrl) + '" allowfullscreen></iframe>';
     } else {
       content.innerHTML = '<div class="document-viewer-unsupported">Предпросмотр этого формата пока не поддерживается. Используй кнопку «Скачать».</div>';
     }
