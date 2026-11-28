@@ -57,6 +57,7 @@ const state = {
   attendanceRecords: [],
   materials: [],
   notifications: [],
+  inboxFilter: 'all',
   taskFiles: [],
   editingSuggestionId: null,
   editingSuggestionFiles: { existing: [], added: [] },
@@ -455,6 +456,11 @@ async function loadWorkspace() {
   if (!state.group?.id) return;
   await loadGroupMembers();
   await ensureTabData(state.tab);
+  const { data: inboxRows, error: inboxError } = await supabase.from('notifications')
+    .select('id,type,title,body,metadata,created_at,read_at,actor_id')
+    .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100);
+  if (inboxError) throw inboxError;
+  state.notifications = inboxRows || [];
 }
 
 function sidebarIcon(name) {
@@ -740,6 +746,93 @@ async function deleteMakeup(id) {
     notify('Запись удалена.', 'success');
   } catch (error) { notify(error.message || 'Не удалось удалить запись.', 'error'); }
   finally { setBusy(false); }
+}
+
+function notificationTypeInfo(item) {
+  const map = {
+    homework_approved: ['check-circle', 'ДЗ принято', 'positive'],
+    homework_rejected: ['x-circle', 'ДЗ отклонено', 'negative'],
+    schedule_changed: ['calendar-clock', 'Расписание', 'neutral'],
+    member_joined: ['user-plus', 'Новый одногруппник', 'neutral'],
+    announcement: ['megaphone', 'Объявление', 'announcement']
+  };
+  return map[item.type] || ['mail', 'Уведомление', 'neutral'];
+}
+
+function renderInbox() {
+  const unread = state.notifications.filter(item => !item.read_at).length;
+  const filtered = state.notifications.filter(item => {
+    if (state.inboxFilter === 'unread') return !item.read_at;
+    if (state.inboxFilter === 'announcements') return item.type === 'announcement';
+    return true;
+  });
+  const filters = '<div class="inbox-filters">' +
+    '<button type="button" class="' + (state.inboxFilter === 'all' ? 'active' : '') + '" data-inbox-filter="all">Все</button>' +
+    '<button type="button" class="' + (state.inboxFilter === 'unread' ? 'active' : '') + '" data-inbox-filter="unread">Непрочитанные' + (unread ? ' · ' + unread : '') + '</button>' +
+    '<button type="button" class="' + (state.inboxFilter === 'announcements' ? 'active' : '') + '" data-inbox-filter="announcements">Объявления</button></div>';
+  const items = filtered.map(item => {
+    const [icon, label, tone] = notificationTypeInfo(item);
+    const date = item.created_at ? new Date(item.created_at).toLocaleString('ru-RU', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }) : '';
+    return '<article class="inbox-item' + (!item.read_at ? ' is-unread' : '') + '">' +
+      '<span class="inbox-item-icon ' + tone + '">' + sidebarIcon(item.type === 'homework_approved' ? 'moderation' : item.type === 'schedule_changed' ? 'schedule' : item.type === 'member_joined' ? 'manage' : 'inbox') + '</span>' +
+      '<div class="inbox-item-content"><div class="inbox-item-meta"><span>' + esc(label) + '</span><time>' + esc(date) + '</time></div>' +
+      '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p></div>' +
+      (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
+      '</article>';
+  }).join('');
+  const compose = state.role === 'leader'
+    ? '<form id="announcement-form" class="panel inbox-compose"><p class="eyebrow">СООБЩЕНИЕ ГРУППЕ</p><h2>Новое объявление</h2><label>Заголовок<input name="title" maxlength="120" required placeholder="Например, Важная информация"></label><label>Текст объявления<textarea name="body" rows="3" maxlength="3000" required placeholder="Напиши сообщение для всех одногруппников…"></textarea></label><button class="btn primary" type="submit">Отправить всем</button></form>'
+    : '';
+  const toolbar = unread ? '<button type="button" class="btn ghost inbox-mark-all" data-action="mark-all-notifications-read">Отметить всё прочитанным</button>' : '';
+  return heading('ЛИЧНЫЕ УВЕДОМЛЕНИЯ', 'Почта', unread ? unread + ' непрочитанных уведомлений' : 'Здесь будут важные события твоей группы.') +
+    compose + '<section class="inbox-panel">' + filters + toolbar +
+    (items ? '<div class="inbox-list">' + items + '</div>' : empty('Пока нет уведомлений', 'Когда староста примет решение по ДЗ, изменится расписание или появится объявление, оно появится здесь.')) +
+    '</section>';
+}
+
+async function markNotificationRead(id) {
+  const item = state.notifications.find(row => row.id === id);
+  if (!item || item.read_at) return;
+  const readAt = new Date().toISOString();
+  const { error } = await supabase.from('notifications').update({ read_at: readAt })
+    .eq('id', id).eq('user_id', state.user.uid);
+  if (error) return notify(error.message || 'Не удалось отметить уведомление.', 'error');
+  item.read_at = readAt;
+  renderWorkspace();
+}
+
+async function markAllNotificationsRead() {
+  const unreadIds = state.notifications.filter(item => !item.read_at).map(item => item.id);
+  if (!unreadIds.length) return;
+  const readAt = new Date().toISOString();
+  const { error } = await supabase.from('notifications').update({ read_at: readAt })
+    .eq('group_id', state.group.id).eq('user_id', state.user.uid).is('read_at', null);
+  if (error) return notify(error.message || 'Не удалось обновить уведомления.', 'error');
+  state.notifications.forEach(item => { if (!item.read_at) item.read_at = readAt; });
+  renderWorkspace();
+}
+
+async function submitAnnouncement(form) {
+  if (state.role !== 'leader') return;
+  const values = Object.fromEntries(new FormData(form));
+  setBusy(true);
+  try {
+    const { error } = await supabase.rpc('create_group_announcement', {
+      p_group_id: state.group.id,
+      p_title: String(values.title || '').trim(),
+      p_body: String(values.body || '').trim()
+    });
+    if (error) throw error;
+    const { data, error: loadError } = await supabase.from('notifications')
+      .select('id,type,title,body,metadata,created_at,read_at,actor_id')
+      .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100);
+    if (loadError) throw loadError;
+    state.notifications = data || [];
+    notify('Объявление отправлено всей группе.', 'success');
+    renderWorkspace();
+  } catch (error) {
+    notify(error.message || 'Не удалось отправить объявление.', 'error');
+  } finally { setBusy(false); }
 }
 
 function renderCurrentTab() {
@@ -2686,6 +2779,9 @@ function bindEvents() {
     if (button.dataset.mode) return renderAuth(button.dataset.mode);
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
+    if (button.dataset.inboxFilter) { state.inboxFilter = button.dataset.inboxFilter; return refreshActiveTab(); }
+    if (button.dataset.notificationRead) return markNotificationRead(button.dataset.notificationRead);
+    if (button.dataset.action === 'mark-all-notifications-read') return markAllNotificationsRead();
     if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
     if (button.dataset.action === 'logout') return doSignOut();
     if (button.dataset.action === 'menu') { document.querySelector('.sidebar')?.classList.toggle('open'); document.querySelector('.sidebar-backdrop')?.classList.toggle('visible', document.querySelector('.sidebar')?.classList.contains('open')); return; }
@@ -2841,6 +2937,7 @@ function bindEvents() {
     event.preventDefault();
     if (state.busy) return;
     if (form.id === 'auth-form') return submitAuth(form);
+    if (form.id === 'announcement-form') return submitAnnouncement(form);
     if (form.id === 'profile-form') return saveProfile(form);
     if (form.id === 'username-form') return saveUsername(form);
     if (form.id === 'password-form') return savePassword(form);
