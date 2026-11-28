@@ -263,11 +263,9 @@ function buildAttendanceWorkbook(ExcelJS, { month, groupName, leaderName, member
       const iso = [year, String(monthNumber).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
       const value = summary.byDate.get(iso);
       if (!value) continue;
-      if (value.lecture > 0 && value.practice > 0) {
-        sheet.getCell(rowNumber, day + 2).value = value.lecture + '/' + value.practice;
-      } else {
-        sheet.getCell(rowNumber, day + 2).value = value.lecture || value.practice;
-      }
+      // Always show lecture/practice hours as a pair.
+      // If one category has no absences, write 0 for that category.
+      sheet.getCell(rowNumber, day + 2).value = value.lecture + '/' + value.practice;
     }
 
     sheet.getCell(rowNumber, 34).value = summary.total;
