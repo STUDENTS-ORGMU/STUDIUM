@@ -1692,13 +1692,15 @@ function renderAttendance() {
         const memberId = member.id || member.userId;
         const response = attendanceItemForPart(state.attendance, lesson.id, memberId, part.partKey, 'userId');
         const official = attendanceItemForPart(state.attendanceRecords, lesson.id, memberId, part.partKey, 'studentId');
-        return { response, official };
+        return { response, official, isLeaderSelf: memberId === state.user.uid };
       });
       const attending = resolved.filter(item => item.response?.response === 'will_attend').length;
       const missing = resolved.filter(item => item.response?.response === 'will_miss').length;
-      // "Отметились" includes both student replies and official register marks.
-      // This ensures a leader's official mark is reflected even without a self-response.
-      const answered = resolved.filter(item => item.response || item.official?.status).length;
+      // Keep the existing student-response count for everyone. Only add the
+      // current leader's official register mark when they have no self-response.
+      const answered = resolved.filter(item =>
+        item.response || (state.role === 'leader' && item.isLeaderSelf && item.official?.status)
+      ).length;
       return parts.length > 1
         ? '<small>' + esc(part.label) + ': будут ' + attending + ' · не будут ' + missing + ' · отметились ' + answered + '</small>'
         : '<small>Будут: ' + attending + ' · Не будут: ' + missing + ' · Отметились: ' + answered + '</small>';
