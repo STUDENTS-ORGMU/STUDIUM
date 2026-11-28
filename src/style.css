@@ -2246,3 +2246,15 @@
 .task-edit-files .task-files-empty{margin:0;color:var(--muted);font-size:13px}
 .task-edit-files .task-file-chip{min-width:0;max-width:100%}
 .task-edit-files .task-file-name{min-width:0;overflow-wrap:anywhere}
+
+/* Overview welcome hero */
+.overview-welcome{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:205px;margin:0 0 30px;padding:30px 34px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(118deg,var(--paper) 0%,var(--soft) 100%);box-shadow:0 12px 34px #1018200a}
+.overview-welcome-copy{position:relative;z-index:1;min-width:0}
+.overview-welcome .eyebrow{margin-bottom:13px}
+.overview-welcome h1{font:800 clamp(32px,4.2vw,48px) Manrope,sans-serif;letter-spacing:-.055em;line-height:1.12;margin:0 0 9px;color:var(--ink)}
+.welcome-emoji{display:inline-block;font-size:.72em;vertical-align:8%;margin-left:5px}
+.overview-welcome .welcome-name{margin:0;color:var(--muted);font-size:15px}
+.overview-welcome .welcome-note{margin:8px 0 0;color:var(--muted);font-size:12px;letter-spacing:.01em}
+.overview-welcome>.btn{position:relative;z-index:2;flex:0 0 auto;padding:14px 20px}
+.welcome-decoration{position:absolute;z-index:0;right:205px;top:50%;transform:translateY(-50%) rotate(-12deg);font-size:116px;line-height:1;opacity:.11;filter:grayscale(.15);pointer-events:none}
+@media(max-width:640px){.overview-welcome{min-height:0;padding:23px 20px;align-items:flex-start;flex-direction:column;gap:18px;border-radius:18px}.overview-welcome h1{font-size:clamp(29px,8vw,38px)}.overview-welcome .welcome-name{font-size:14px}.overview-welcome>.btn{align-self:flex-start}.welcome-decoration{right:15px;top:22px;transform:none;font-size:76px;opacity:.09}}
