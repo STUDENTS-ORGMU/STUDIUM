@@ -65,6 +65,8 @@ const state = {
   taskFiles: [],
   editingSuggestionId: null,
   editingTaskId: null,
+  editingTaskFilesFor: null,
+  editingTaskFiles: { existing: [], added: [] },
   editingSuggestionFiles: { existing: [], added: [] },
   makeups: [],
   groupMembers: [],
@@ -1262,8 +1264,17 @@ function taskCards(items) {
       : '';
     const attachments = (task.attachments || []).map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('');
     const attachmentUrl = task.attachmentUrl ? '<a class="task-attachment-link" href="' + esc(task.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a>' : '';
+    if (editing && state.editingTaskFilesFor !== task.id) {
+      state.editingTaskFiles = { existing: (task.attachments || []).map((file, index) => ({ ...file, originalIndex: index })), added: [] };
+      state.editingTaskFilesFor = task.id;
+    }
+    const editFiles = state.editingTaskFiles;
+    const editFileRows = [
+      ...editFiles.existing.map((file, index) => '<div class="task-file-chip"><span class="task-file-symbol">↗</span><span class="task-file-name">' + esc(file.name) + '<small>' + (Number(file.size) < 1024*1024 ? (Number(file.size || 0)/1024).toFixed(0)+' КБ' : (Number(file.size)/1024/1024).toFixed(1)+' МБ') + '</small></span><button type="button" class="task-file-remove" data-action="remove-task-existing-file" data-index="' + index + '" aria-label="Удалить ' + esc(file.name) + '">×</button></div>').join(''),
+      ...editFiles.added.map((file, index) => '<div class="task-file-chip"><span class="task-file-symbol">＋</span><span class="task-file-name">' + esc(file.name) + '<small>' + (file.size < 1024*1024 ? (file.size/1024).toFixed(0)+' КБ' : (file.size/1024/1024).toFixed(1)+' МБ') + '</small></span><button type="button" class="task-file-remove" data-action="remove-task-added-file" data-index="' + index + '" aria-label="Убрать ' + esc(file.name) + '">×</button></div>').join('')
+    ].join('');
     const editor = editing
-      ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
+      ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload">Файлы<input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt"><small>Можно добавить до 10 файлов, каждый до 20 МБ</small></label><div class="task-edit-files">' + (editFileRows || '<p class="task-files-empty">Файлы ещё не добавлены</p>') + '</div><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
       : '';
     return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>') + editor + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls) + '</div></article>';
   }).join('') + '</div>';
@@ -2231,16 +2242,40 @@ async function saveTaskEdits(form) {
       attachmentUrl = parsed.href;
     } catch { return notify('Укажи корректную ссылку с https:// или http://.', 'error'); }
   }
+  const editFiles = state.editingTaskFiles;
+  if (editFiles.existing.length + editFiles.added.length > 10) return notify('Можно прикрепить не более 10 файлов.', 'error');
+  if (editFiles.added.some(file => file.size > 20 * 1024 * 1024)) return notify('Размер каждого файла не должен превышать 20 МБ.', 'error');
+  const uploadedPaths = [];
   setBusy(true);
   try {
-    await updateDoc(groupDocument('tasks', taskId), { title, attachmentUrl, updatedAt: serverTimestamp() });
-    state.tasks = state.tasks.map(item => item.id === taskId ? { ...item, title, attachmentUrl } : item);
+    const attachments = editFiles.existing.map(({ originalIndex, ...file }) => file);
+    for (const file of editFiles.added) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = state.group.id + '/homework/' + taskId + '/' + crypto.randomUUID() + '_' + safeName;
+      const { error } = await supabase.storage.from('group-materials').upload(storagePath, file, {
+        contentType: file.type || 'application/octet-stream', upsert: false
+      });
+      if (error) throw error;
+      uploadedPaths.push(storagePath);
+      attachments.push({ name: file.name, size: file.size, contentType: file.type || 'application/octet-stream', storagePath });
+    }
+    await updateDoc(groupDocument('tasks', taskId), { title, attachmentUrl, attachments, updatedAt: serverTimestamp() });
+    const kept = new Set(attachments.map(file => file.storagePath).filter(Boolean));
+    const removedPaths = (task.attachments || []).map(file => file.storagePath).filter(path => path && !kept.has(path));
+    if (removedPaths.length) {
+      const { error } = await supabase.storage.from('group-materials').remove(removedPaths);
+      if (error) notify('Изменения сохранены, но часть удалённых файлов осталась в хранилище.', 'error');
+    }
+    state.tasks = state.tasks.map(item => item.id === taskId ? { ...item, title, attachmentUrl, attachments } : item);
     state.collectionCache.delete('tasks');
     state.editingTaskId = null;
-    notify('Домашнее задание обновлено.', 'success');
+    state.editingTaskFilesFor = null;
+    state.editingTaskFiles = { existing: [], added: [] };
+    notify('Домашнее задание и файлы обновлены.', 'success');
     refreshActiveTab();
   } catch (error) {
-    notify(error.message || 'Не удалось изменить домашнее задание.', 'error');
+    if (uploadedPaths.length) await supabase.storage.from('group-materials').remove(uploadedPaths).catch(() => {});
+    notify(error.message || 'Не удалось сохранить домашнее задание.', 'error');
   } finally {
     setBusy(false);
   }
@@ -3151,8 +3186,10 @@ function bindEvents() {
       return renderWorkspace();
     }
 
-    if (button.dataset.action === 'edit-task') { state.editingTaskId = button.dataset.id; return refreshActiveTab(); }
-    if (button.dataset.action === 'cancel-edit-task') { state.editingTaskId = null; return refreshActiveTab(); }
+    if (button.dataset.action === 'edit-task') { state.editingTaskId = button.dataset.id; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
+    if (button.dataset.action === 'cancel-edit-task') { state.editingTaskId = null; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
+    if (button.dataset.action === 'remove-task-existing-file') { state.editingTaskFiles.existing.splice(Number(button.dataset.index), 1); return refreshActiveTab(); }
+    if (button.dataset.action === 'remove-task-added-file') { state.editingTaskFiles.added.splice(Number(button.dataset.index), 1); return refreshActiveTab(); }
     if (button.dataset.action === 'delete-task') return deleteTask(button.dataset.id);
     if (button.dataset.action === 'remove-suggestion-existing-file') {
       state.editingSuggestionFiles.existing.splice(Number(button.dataset.index), 1);
@@ -3290,6 +3327,24 @@ function bindEvents() {
       }
       event.target.value = '';
       return render();
+    }
+    if (event.target.matches('[data-task-edit] [name="newAttachments"]')) {
+      const picked = Array.from(event.target.files || []);
+      const files = state.editingTaskFiles;
+      for (const file of picked) {
+        const duplicate = [...files.existing, ...files.added].some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+        if (!duplicate) files.added.push(file);
+      }
+      event.target.value = '';
+      if (files.existing.length + files.added.length > 10) {
+        files.added.splice(Math.max(0, 10 - files.existing.length));
+        notify('Можно прикрепить не более 10 файлов.', 'error');
+      }
+      if (files.added.some(file => file.size > 20 * 1024 * 1024)) {
+        files.added = files.added.filter(file => file.size <= 20 * 1024 * 1024);
+        notify('Размер каждого файла не должен превышать 20 МБ.', 'error');
+      }
+      return refreshActiveTab();
     }
     if (event.target.matches('#task-form [name="attachments"]')) {
       const picked = Array.from(event.target.files || []);
