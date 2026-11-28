@@ -1378,11 +1378,14 @@ function renderAttendanceRoster(lesson, partKey = null) {
   const parts = attendanceParts(lesson);
   const part = parts.find(item => item.partKey === partKey) || parts[0];
   partKey = part?.partKey ?? null;
-  const members = state.groupMembers.slice().sort((a,b) =>
-    String(a.displayName || a.fullName || a.username || '').localeCompare(
-      String(b.displayName || b.fullName || b.username || ''), 'ru', { sensitivity: 'base' }
-    )
-  );
+  const excludedMemberIds = new Set(['5394ec65-4ea6-4e32-b08b-0f4471d0b8fd']);
+  const members = state.groupMembers
+    .filter(member => !excludedMemberIds.has(member.id || member.userId))
+    .slice().sort((a,b) =>
+      String(a.displayName || a.fullName || a.username || '').localeCompare(
+        String(b.displayName || b.fullName || b.username || ''), 'ru', { sensitivity: 'base' }
+      )
+    );
   const responses = attendanceMapForPart(state.attendance, lesson.id, partKey, 'userId');
   const records = attendanceMapForPart(state.attendanceRecords, lesson.id, partKey, 'studentId');
   const missed = members.filter(member => responses.get(member.id)?.response === 'will_miss');
