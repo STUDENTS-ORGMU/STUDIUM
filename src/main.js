@@ -64,6 +64,7 @@ const state = {
   inboxFilter: 'all',
   taskFiles: [],
   editingSuggestionId: null,
+  editingTaskId: null,
   editingSuggestionFiles: { existing: [], added: [] },
   makeups: [],
   groupMembers: [],
@@ -1255,12 +1256,16 @@ function taskCards(items) {
     const dateLabel = task.lessonDate ? dateText(task.lessonDate) : 'Дата пары не указана';
     const timeLabel = task.lessonTime || lesson?.startsAt || '';
     const pairLabel = [dayLabel, dateLabel, timeLabel].filter(Boolean).join(' · ');
-    const deleteButton = state.role === 'leader'
-      ? '<button type="button" class="task-delete-button" data-action="delete-task" data-id="' + esc(task.id) + '">Удалить ДЗ</button>'
+    const editing = state.role === 'leader' && state.editingTaskId === task.id;
+    const editControls = state.role === 'leader'
+      ? '<button type="button" class="btn ghost" data-action="edit-task" data-id="' + esc(task.id) + '">Изменить ДЗ</button><button type="button" class="task-delete-button" data-action="delete-task" data-id="' + esc(task.id) + '">Удалить ДЗ</button>'
       : '';
     const attachments = (task.attachments || []).map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('');
     const attachmentUrl = task.attachmentUrl ? '<a class="task-attachment-link" href="' + esc(task.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a>' : '';
-    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small><h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div></div><div class="task-card-actions"><label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + deleteButton + '</div></article>';
+    const editor = editing
+      ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
+      : '';
+    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>') + editor + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls) + '</div></article>';
   }).join('') + '</div>';
 }
 
@@ -2208,6 +2213,39 @@ async function excuseMissedStudents(lessonId, onlyStudentId = null, partKey = nu
   }
 }
 
+async function saveTaskEdits(form) {
+  if (state.role !== 'leader') return;
+  const taskId = form.dataset.taskEdit;
+  const task = state.tasks.find(item => item.id === taskId);
+  if (!task) return notify('Задание не найдено.', 'error');
+  const values = new FormData(form);
+  const title = String(values.get('title') || '').trim();
+  const rawUrl = String(values.get('attachmentUrl') || '').trim();
+  if (!title) return notify('Укажи описание домашнего задания.', 'error');
+  if (title.length > 5000) return notify('Описание не должно превышать 5 000 символов.', 'error');
+  let attachmentUrl = '';
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error();
+      attachmentUrl = parsed.href;
+    } catch { return notify('Укажи корректную ссылку с https:// или http://.', 'error'); }
+  }
+  setBusy(true);
+  try {
+    await updateDoc(groupDocument('tasks', taskId), { title, attachmentUrl, updatedAt: serverTimestamp() });
+    state.tasks = state.tasks.map(item => item.id === taskId ? { ...item, title, attachmentUrl } : item);
+    state.collectionCache.delete('tasks');
+    state.editingTaskId = null;
+    notify('Домашнее задание обновлено.', 'success');
+    refreshActiveTab();
+  } catch (error) {
+    notify(error.message || 'Не удалось изменить домашнее задание.', 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function deleteTask(taskId) {
   if (state.role !== 'leader') return;
   const task = state.tasks.find(item => item.id === taskId);
@@ -3113,6 +3151,8 @@ function bindEvents() {
       return renderWorkspace();
     }
 
+    if (button.dataset.action === 'edit-task') { state.editingTaskId = button.dataset.id; return refreshActiveTab(); }
+    if (button.dataset.action === 'cancel-edit-task') { state.editingTaskId = null; return refreshActiveTab(); }
     if (button.dataset.action === 'delete-task') return deleteTask(button.dataset.id);
     if (button.dataset.action === 'remove-suggestion-existing-file') {
       state.editingSuggestionFiles.existing.splice(Number(button.dataset.index), 1);
@@ -3216,6 +3256,7 @@ function bindEvents() {
     if (form.id === 'create-group') return createGroup(form);
     if (form.id === 'join-group') return joinGroup(form);
     if (form.matches('[data-suggestion-edit]')) return saveSuggestionEdits(form);
+    if (form.matches('[data-task-edit]')) return saveTaskEdits(form);
     if (form.id === 'task-form') return submitTask(form);
     if (form.id === 'lesson-form') return submitLesson(form);
     if (form.id === 'cycle-form') return saveCycle(form);
