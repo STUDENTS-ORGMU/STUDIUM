@@ -843,7 +843,7 @@ function renderProfile() {
 }
 
 function taskDeadlineDate(task) {
-  const value = task.dueDate || task.lessonDate || '';
+  const value = task.lessonDate || task.dueDate || '';
   if (!value) return '';
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const date = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
