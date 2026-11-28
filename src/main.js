@@ -2311,28 +2311,32 @@ async function submitTask(form) {
     }
     payload.attachmentUrl = attachmentUrl;
     if (state.role === 'leader') {
-      await addDoc(groupCollection('tasks'), {
+      const createdTaskRef = await addDoc(groupCollection('tasks'), {
         ...payload,
         createdBy: state.user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         sourceSuggestionId: null
       });
+      state.tasks = [...state.tasks, { id: createdTaskRef.id, ...payload, createdBy: state.user.uid, createdAt: new Date().toISOString(), sourceSuggestionId: null }];
+      state.collectionCache.delete('tasks');
       notify('Задание опубликовано.', 'success');
     } else {
-      await addDoc(groupCollection('taskSuggestions'), {
+      const suggestionRef = await addDoc(groupCollection('taskSuggestions'), {
         ...payload,
         submittedBy: state.user.uid,
         status: 'pending',
         createdAt: serverTimestamp()
       });
+      state.suggestions = [{ id: suggestionRef.id, ...payload, submittedBy: state.user.uid, status: 'pending', createdAt: new Date().toISOString() }, ...state.suggestions];
+      state.collectionCache.delete('suggestions:' + (state.role === 'leader' ? 'pending' : state.user.uid));
       notify('Предложение отправлено старосте.', 'success');
     }
     form.reset();
     state.taskFiles = [];
     updateSelectedTaskFiles();
     state.selectedScheduleLessonId = lesson.id;
-    // Live Supabase updates publish the new task or proposal to all open clients.
+    refreshActiveTab();
     root.querySelector('#homework-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     if (uploadedPaths.length) await supabase.storage.from('group-materials').remove(uploadedPaths).catch(() => {});
@@ -2397,45 +2401,40 @@ async function reviewSuggestion(suggestionId, approve) {
   try {
     const suggestionRef = groupDocument('taskSuggestions', suggestionId);
     const taskRef = doc(groupCollection('tasks'));
+    let reviewedSuggestion = null;
     await runTransaction(db, async transaction => {
       const snapshot = await transaction.get(suggestionRef);
       if (!snapshot.exists()) throw new Error('Предложение не найдено.');
       const suggestion = snapshot.data();
       if (suggestion.status !== 'pending') throw new Error('Предложение уже рассмотрено.');
-
+      reviewedSuggestion = suggestion;
       if (approve) {
         transaction.set(taskRef, {
-          subject: suggestion.subject || '',
-          title: suggestion.title,
-          description: '',
-          attachments: suggestion.attachments || [],
-          attachmentUrl: suggestion.attachmentUrl || '',
-          lessonDate: suggestion.lessonDate || null,
-          lessonId: suggestion.lessonId || null,
-          weekday: suggestion.weekday || null,
-          weekNumber: suggestion.weekNumber || null,
-          lessonTime: suggestion.lessonTime || '',
-          createdBy: state.user.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-          sourceSuggestionId: suggestionId
+          subject: suggestion.subject || '', title: suggestion.title, description: '',
+          attachments: suggestion.attachments || [], attachmentUrl: suggestion.attachmentUrl || '',
+          lessonDate: suggestion.lessonDate || null, lessonId: suggestion.lessonId || null,
+          weekday: suggestion.weekday || null, weekNumber: suggestion.weekNumber || null,
+          lessonTime: suggestion.lessonTime || '', createdBy: state.user.uid,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp(), sourceSuggestionId: suggestionId
         });
         transaction.update(suggestionRef, {
-          status: 'approved',
-          reviewedBy: state.user.uid,
-          reviewedAt: serverTimestamp(),
-          publishedTaskId: taskRef.id
+          status: 'approved', reviewedBy: state.user.uid, reviewedAt: serverTimestamp(), publishedTaskId: taskRef.id
         });
       } else {
-        transaction.update(suggestionRef, {
-          status: 'rejected',
-          reviewedBy: state.user.uid,
-          reviewedAt: serverTimestamp()
-        });
+        transaction.update(suggestionRef, { status: 'rejected', reviewedBy: state.user.uid, reviewedAt: serverTimestamp() });
       }
     });
+    state.suggestions = state.suggestions.filter(item => item.id !== suggestionId);
+    state.collectionCache.delete('suggestions:pending');
+    if (approve && reviewedSuggestion) {
+      state.tasks = [...state.tasks, {
+        id: taskRef.id, ...reviewedSuggestion, description: '',
+        createdBy: state.user.uid, createdAt: new Date().toISOString(), sourceSuggestionId: suggestionId
+      }];
+      state.collectionCache.delete('tasks');
+    }
+    refreshActiveTab();
     notify(approve ? 'Задание опубликовано для группы.' : 'Предложение отклонено.', 'success');
-    // The task and suggestion listeners update the open pages automatically.
   } catch (error) {
     notify(error.message || 'Не удалось обработать предложение.', 'error');
   } finally {
