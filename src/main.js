@@ -750,10 +750,10 @@ async function deleteMakeup(id) {
 
 function notificationTypeInfo(item) {
   const map = {
-    homework_approved: ['check-circle', 'ДЗ принято', 'positive'],
-    homework_rejected: ['x-circle', 'ДЗ отклонено', 'negative'],
-    schedule_changed: ['calendar-clock', 'Расписание', 'neutral'],
-    member_joined: ['user-plus', 'Новый одногруппник', 'neutral'],
+    homework_approved: ['moderation', 'ДЗ принято', 'positive'],
+    homework_rejected: ['moderation', 'ДЗ отклонено', 'negative'],
+    schedule_changed: ['schedule', 'Расписание', 'neutral'],
+    member_joined: ['manage', 'Новый одногруппник', 'neutral'],
     announcement: ['megaphone', 'Объявление', 'announcement']
   };
   return map[item.type] || ['mail', 'Уведомление', 'neutral'];
@@ -774,7 +774,7 @@ function renderInbox() {
     const [icon, label, tone] = notificationTypeInfo(item);
     const date = item.created_at ? new Date(item.created_at).toLocaleString('ru-RU', { day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }) : '';
     return '<article class="inbox-item' + (!item.read_at ? ' is-unread' : '') + '">' +
-      '<span class="inbox-item-icon ' + tone + '">' + sidebarIcon(item.type === 'homework_approved' ? 'moderation' : item.type === 'schedule_changed' ? 'schedule' : item.type === 'member_joined' ? 'manage' : 'inbox') + '</span>' +
+      '<span class="inbox-item-icon ' + tone + '">' + sidebarIcon(icon) + '</span>' +
       '<div class="inbox-item-content"><div class="inbox-item-meta"><span>' + esc(label) + '</span><time>' + esc(date) + '</time></div>' +
       '<h3>' + esc(item.title) + '</h3><p>' + esc(item.body) + '</p></div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
