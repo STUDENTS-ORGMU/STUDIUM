@@ -1083,7 +1083,7 @@ function renderModeration() {
       const editor = editing
         ? '<form class="suggestion-edit-form" data-suggestion-edit="' + esc(item.id) + '"><label>Название задания<input name="title" required maxlength="180" value="' + esc(item.title || '') + '"></label><label>Ссылка на материал<input name="attachmentUrl" type="url" maxlength="2048" value="' + esc(item.attachmentUrl || '') + '" placeholder="https://..."></label><label class="suggestion-file-picker">Добавить файлы<input name="newAttachments" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' + (state.uploadingSuggestionFiles === item.id ? '<p class="suggestion-upload-status" role="status"><span class="suggestion-upload-spinner"></span>Идёт загрузка файлов…</p>' : '') + fileRows + '<div class="actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn" type="button" data-edit-cancel>Отмена</button></div></form>'
         : '<div class="actions"><button class="btn" type="button" data-edit-suggestion="' + esc(item.id) + '">Изменить ДЗ</button><button class="btn primary" data-review="approve" data-id="' + esc(item.id) + '">Одобрить и опубликовать</button><button class="btn danger" data-review="reject" data-id="' + esc(item.id) + '">Отклонить</button></div>';
-      return '<article class="panel moderation-card" data-key="suggestion-' + esc(item.id) + '"><div class="meta"><span>' + esc(item.subject || 'Без предмета') + '</span><span>Предложено ' + esc(dateText(item.createdAt)) + '</span></div><h2>' + esc(item.title) + '</h2>' + (item.attachments?.length ? '<div class="task-attachments">' + item.attachments.map(file => '<span class="task-attachment-link">↧ ' + esc(file.name || 'Файл') + '</span>').join('') + '</div>' : '') + (item.attachmentUrl ? '<p><a class="task-attachment-link" href="' + esc(item.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a></p>' : '') + '<div class="meta"><span>Пара: ' + esc([weekdayNames[item.weekday] || '', dateText(item.lessonDate), item.lessonTime || ''].filter(Boolean).join(' · ')) + '</span></div>' + editor + '</article>';
+      return '<article class="panel moderation-card" data-key="suggestion-' + esc(item.id) + '"><div class="meta"><span>' + esc(item.subject || 'Без предмета') + '</span><span>Предложено ' + esc(dateText(item.createdAt)) + '</span></div><h2>' + esc(item.title) + '</h2>' + (item.attachments?.length ? '<div class="task-attachments">' + item.attachments.map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-suggestion-attachment" data-suggestion-id="' + esc(item.id) + '" data-attachment-index="' + index + '">↗ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('') + '</div>' : '') + (item.attachmentUrl ? '<p><a class="task-attachment-link" href="' + esc(item.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a></p>' : '') + '<div class="meta"><span>Пара: ' + esc([weekdayNames[item.weekday] || '', dateText(item.lessonDate), item.lessonTime || ''].filter(Boolean).join(' · ')) + '</span></div>' + editor + '</article>';
     }).join('') + '</div>' : empty('Новых предложений нет', 'Когда студент предложит домашнее задание, оно появится здесь.')) +
     (reviewed.length ? '<section class="section"><h2>Рассмотренные предложения</h2><div class="history">' + reviewed.slice(0,8).map(item => '<div><span>' + esc(item.title) + '</span><span class="status ' + item.status + '">' + (item.status === 'approved' ? 'Опубликовано' : 'Отклонено') + '</span></div>').join('') + '</div></section>' : '');
 }
@@ -2563,6 +2563,17 @@ function bindEvents() {
     if (button.dataset.action === 'logout') return doSignOut();
     if (button.dataset.action === 'menu') { document.querySelector('.sidebar')?.classList.toggle('open'); document.querySelector('.sidebar-backdrop')?.classList.toggle('visible', document.querySelector('.sidebar')?.classList.contains('open')); return; }
     if (button.dataset.action === 'close-menu') { document.querySelector('.sidebar')?.classList.remove('open'); document.querySelector('.sidebar-backdrop')?.classList.remove('visible'); return; }
+
+    if (button.dataset.action === 'open-suggestion-attachment') {
+      if (state.role !== 'leader') return notify('Просматривать вложения предложений может только староста.', 'error');
+      const suggestion = state.suggestions.find(item => item.id === button.dataset.suggestionId);
+      const file = suggestion?.attachments?.[Number(button.dataset.attachmentIndex)];
+      if (!file?.storagePath) return notify('Файл не найден.', 'error');
+      const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 60);
+      if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
+      window.open(data.signedUrl, '_blank', 'noopener');
+      return;
+    }
 
     if (button.dataset.action === 'open-task-attachment') {
       const task = state.tasks.find(item => item.id === button.dataset.taskId);
