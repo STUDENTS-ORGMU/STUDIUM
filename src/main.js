@@ -499,7 +499,7 @@ async function ensureTabData(tab = state.tab) {
     jobs.push((async () => {
       const [{ data, error }, { data: reactions, error: reactionError }] = await Promise.all([
         supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
-          .eq('group_id', gid).order('created_at', { ascending: false }).limit(100),
+          .eq('group_id', gid).eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
         supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', gid)
       ]);
       if (error) throw error;
@@ -520,7 +520,7 @@ async function loadWorkspace() {
   await ensureTabData(state.tab);
   const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
     supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
-      .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100),
+      .eq('group_id', state.group.id).eq('user_id', state.user.uid).order('created_at', { ascending: false }).limit(100),
     supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
   ]);
   if (inboxError) throw inboxError;
