@@ -809,7 +809,7 @@ function renderProfile() {
         '<div class="profile-avatar-editor">' +
           (state.profile?.avatarPath ? '<img class="profile-avatar-preview" src="' + esc(supabase.storage.from("avatars").getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Текущий аватар">' : '<span class="profile-avatar-preview profile-avatar-placeholder">' + esc(fullName.trim().split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase() || "?") + '</span>') +
           '<label class="btn secondary profile-avatar-pick">Выбрать изображение<input id="profile-avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden></label>' +
-        '</div><small class="muted">PNG, JPG, WebP или AVIF · до 300 КБ.</small>' +
+        '</div>' +
       '</section>' +
       '<section class="panel profile-settings-card">' +
         '<p class="eyebrow">01 · ЛИЧНЫЕ ДАННЫЕ</p><h2>ФИО</h2>' +
