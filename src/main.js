@@ -67,6 +67,7 @@ const state = {
   authMode: 'login',
   liveUnsubscribers: [],
   liveSubscriptionToken: 0,
+  collectionCache: new Map(),
   deadlineMonth: today().slice(0, 7),
   selectedDeadlineDate: today()
 };
@@ -329,6 +330,10 @@ async function selectGroup(groupId) {
   }
   if (!groupSnapshot.exists()) throw new Error('Учебная группа не найдена.');
   stopLiveHomeworkUpdates();
+  state.collectionCache = new Map();
+  state.tasks = []; state.suggestions = []; state.lessons = []; state.progress = new Map();
+  state.attendance = []; state.attendanceRecords = []; state.materials = []; state.makeups = [];
+  state.groupMembers = [];
   state.group = { id: groupSnapshot.id, ...groupSnapshot.data() };
   state.activeMembership = membership;
   state.role = membership.role;
@@ -338,64 +343,27 @@ async function selectGroup(groupId) {
   subscribeToLiveHomework();
 }
 
-async function loadWorkspace() {
+async function cachedGroupDocs(key, input) {
+  if (state.collectionCache.has(key)) return state.collectionCache.get(key);
+  const groupId = state.group?.id;
+  const request = getDocs(input).catch(error => {
+    state.collectionCache.delete(key);
+    throw error;
+  });
+  state.collectionCache.set(key, request);
+  return request;
+}
+
+async function loadGroupMembers() {
   const gid = state.group.id;
-  const tasksRef = collection(db, 'groups', gid, 'tasks');
-  const lessonsRef = collection(db, 'groups', gid, 'lessons');
-  const suggestionsRef = collection(db, 'groups', gid, 'taskSuggestions');
-  const progressRef = collection(db, 'groups', gid, 'taskProgress');
-  const attendanceRef = collection(db, 'groups', gid, 'attendanceResponses');
-  const materialsRef = collection(db, 'groups', gid, 'materials');
-  const makeupsRef = collection(db, 'groups', gid, 'makeups');
-
-  const taskQuery = query(tasksRef, orderBy('lessonDate', 'asc'));
-  const lessonQuery = query(lessonsRef, orderBy('weekday', 'asc'), orderBy('weekNumber', 'asc'), orderBy('startsAt', 'asc'));
-  const suggestionQuery = state.role === 'leader'
-    ? query(suggestionsRef, where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
-    : query(suggestionsRef, where('submittedBy', '==', state.user.uid), orderBy('createdAt', 'desc'));
-  const progressQuery = query(progressRef, where('userId', '==', state.user.uid));
-  const attendanceConstraints = [where('lessonDate', '==', state.attendanceDate)];
-  if (state.role !== 'leader') attendanceConstraints.push(where('userId', '==', state.user.uid));
-  const attendanceQuery = query(attendanceRef, ...attendanceConstraints);
-  const materialsQuery = query(materialsRef, orderBy('createdAt', 'desc'));
-
-  const groupMembersQuery = getDocs(collection(db, 'groups', gid, 'members'));
-  const officialAttendanceQuery = state.role === 'leader'
-    ? getDocs(query(collection(db, 'groups', gid, 'attendanceRecords'), where('lessonDate', '==', state.attendanceDate)))
-    : Promise.resolve({ docs: [] });
-
-  const readQuery = async (label, promise) => {
-    try {
-      return await promise;
-    } catch (error) {
-      console.error('STUDIUM Supabase query failed:', label, error);
-      error.message = label + ': ' + error.message;
-      throw error;
-    }
-  };
-  const [tasks, suggestions, lessons, progress, attendance, members, attendanceRecords, materials, makeups] = await Promise.all([
-    readQuery('Домашние задания', getDocs(taskQuery)),
-    readQuery('Предложения ДЗ', getDocs(suggestionQuery)),
-    readQuery('Расписание', getDocs(lessonQuery)),
-    readQuery('Личный прогресс', getDocs(progressQuery)),
-    readQuery('Предварительная посещаемость', getDocs(attendanceQuery)),
-    readQuery('Список участников группы', groupMembersQuery),
-    readQuery('Официальная посещаемость', officialAttendanceQuery),
-    readQuery('Материалы группы', getDocs(materialsQuery)),
-    readQuery('График отработок', getDocs(query(makeupsRef, orderBy('date', 'asc'))))
-  ]);
-
-  state.tasks = tasks.docs.map(item => ({ id: item.id, ...item.data() }))
-    .sort((a,b) => String(a.lessonDate || a.dueDate || '').localeCompare(String(b.lessonDate || b.dueDate || '')));
-  state.suggestions = suggestions.docs.map(item => ({ id: item.id, ...item.data() }));
-  state.lessons = lessons.docs.map(item => ({ id: item.id, ...item.data() }));
-  state.progress = new Map(progress.docs.map(item => [item.data().taskId, item.data().completed === true]));
-  state.attendance = attendance.docs.map(item => ({ id: item.id, ...item.data() }));
+  const members = await cachedGroupDocs('members', collection(db, 'groups', gid, 'members'));
+  if (state.group?.id !== gid) return;
   const memberRows = members.docs.map(item => ({ id: item.id, ...item.data() }));
   const memberIds = memberRows.map(member => member.id).filter(Boolean);
   if (memberIds.length) {
-    const { data: avatarProfiles, error: avatarProfilesError } = await supabase.from('profiles').select('id, avatar_path').in('id', memberIds);
-    if (avatarProfilesError) throw avatarProfilesError;
+    const { data: avatarProfiles, error } = await supabase.from('profiles')
+      .select('id, avatar_path').in('id', memberIds);
+    if (error) throw error;
     const avatarByUser = new Map((avatarProfiles || []).map(profile => [profile.id, profile.avatar_path]));
     state.groupMembers = memberRows.map(member => {
       const groupAvatarPath = member.avatarPath || null;
@@ -403,9 +371,81 @@ async function loadWorkspace() {
       return { ...member, groupAvatarPath, profileAvatarPath, avatarPath: groupAvatarPath || profileAvatarPath };
     });
   } else state.groupMembers = memberRows;
-  state.attendanceRecords = attendanceRecords.docs.map(item => ({ id: item.id, ...item.data() }));
-  state.materials = materials.docs.map(item => ({ id: item.id, ...item.data() }));
-  state.makeups = makeups.docs.map(item => ({ id: item.id, ...item.data() }));
+}
+
+async function ensureTabData(tab = state.tab) {
+  const gid = state.group?.id;
+  if (!gid) return;
+  const userId = state.user.uid;
+  const isLeader = state.role === 'leader';
+  const tasksRef = collection(db, 'groups', gid, 'tasks');
+  const lessonsRef = collection(db, 'groups', gid, 'lessons');
+  const suggestionsRef = collection(db, 'groups', gid, 'taskSuggestions');
+  const progressRef = collection(db, 'groups', gid, 'taskProgress');
+  const attendanceRef = collection(db, 'groups', gid, 'attendanceResponses');
+  const attendanceRecordsRef = collection(db, 'groups', gid, 'attendanceRecords');
+  const materialsRef = collection(db, 'groups', gid, 'materials');
+  const makeupsRef = collection(db, 'groups', gid, 'makeups');
+  const jobs = [];
+  const add = (key, input, label, apply) => {
+    jobs.push(cachedGroupDocs(key, input).then(snapshot => {
+      if (state.group?.id === gid) apply(snapshot);
+    }).catch(error => {
+      console.error('STUDIUM Supabase query failed:', label, error);
+      error.message = label + ': ' + error.message;
+      throw error;
+    }));
+  };
+  const wantsOverview = tab === 'overview';
+  const wantsDeadlines = tab === 'deadlines';
+  const wantsSchedule = tab === 'tasks' || tab === 'schedule';
+  const wantsModeration = tab === 'moderation' && isLeader;
+  const wantsAttendance = tab === 'attendance';
+  if (wantsOverview || wantsDeadlines || wantsSchedule) {
+    add('tasks', query(tasksRef, orderBy('lessonDate', 'asc')), 'Домашние задания',
+      snapshot => { state.tasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a,b) => String(a.lessonDate || a.dueDate || '').localeCompare(String(b.lessonDate || b.dueDate || ''))); });
+    add('progress:' + userId, query(progressRef, where('userId', '==', userId)), 'Личный прогресс',
+      snapshot => { state.progress = new Map(snapshot.docs.map(item => [item.data().taskId, item.data().completed === true])); });
+  }
+  if (wantsOverview || wantsSchedule || wantsModeration || wantsAttendance) {
+    add('lessons', query(lessonsRef, orderBy('weekday', 'asc'), orderBy('weekNumber', 'asc'), orderBy('startsAt', 'asc')), 'Расписание',
+      snapshot => { state.lessons = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+  }
+  if (wantsOverview || wantsModeration) {
+    const suggestionQuery = isLeader
+      ? query(suggestionsRef, where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
+      : query(suggestionsRef, where('submittedBy', '==', userId), orderBy('createdAt', 'desc'));
+    add('suggestions:' + (isLeader ? 'pending' : userId), suggestionQuery, 'Предложения ДЗ',
+      snapshot => { state.suggestions = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+  }
+  if (wantsAttendance) {
+    const date = state.attendanceDate;
+    const constraints = [where('lessonDate', '==', date)];
+    if (!isLeader) constraints.push(where('userId', '==', userId));
+    add('attendance:' + date + ':' + (isLeader ? 'leader' : userId), query(attendanceRef, ...constraints), 'Предварительная посещаемость',
+      snapshot => { state.attendance = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+    if (isLeader) {
+      add('attendanceRecords:' + date, query(attendanceRecordsRef, where('lessonDate', '==', date)), 'Официальная посещаемость',
+        snapshot => { state.attendanceRecords = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+    } else state.attendanceRecords = [];
+    jobs.push(loadGroupMembers());
+  }
+  if (tab === 'library') {
+    add('materials', query(materialsRef, orderBy('createdAt', 'desc')), 'Материалы группы',
+      snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+  }
+  if (tab === 'makeups') {
+    add('makeups', query(makeupsRef, orderBy('date', 'asc')), 'График отработок',
+      snapshot => { state.makeups = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+  }
+  if (tab === 'manage') jobs.push(loadGroupMembers());
+  await Promise.all(jobs);
+}
+
+async function loadWorkspace() {
+  if (!state.group?.id) return;
+  await loadGroupMembers();
+  await ensureTabData(state.tab);
 }
 
 function sidebarIcon(name) {
@@ -2602,7 +2642,7 @@ function bindEvents() {
     if (button.dataset.mode) return renderAuth(button.dataset.mode);
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
-    if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); return renderWorkspace(); }
+    if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
     if (button.dataset.action === 'logout') return doSignOut();
     if (button.dataset.action === 'menu') { document.querySelector('.sidebar')?.classList.toggle('open'); document.querySelector('.sidebar-backdrop')?.classList.toggle('visible', document.querySelector('.sidebar')?.classList.contains('open')); return; }
     if (button.dataset.action === 'close-menu') { document.querySelector('.sidebar')?.classList.remove('open'); document.querySelector('.sidebar-backdrop')?.classList.remove('visible'); return; }
