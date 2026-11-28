@@ -334,7 +334,7 @@ async function selectGroup(groupId) {
   state.role = membership.role;
   localStorage.setItem('studium-group', groupId);
   await loadWorkspace();
-  refreshActiveTab();
+  renderWorkspace();
   subscribeToLiveHomework();
 }
 
