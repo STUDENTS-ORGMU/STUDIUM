@@ -2485,8 +2485,8 @@ function renderManage() {
 
 function openMemberNicknameDialog(userId, memberName, currentNickname = '') {
   if (state.role !== 'leader' || !userId || userId === state.user.uid) return;
-  root.querySelector('[data-member-nickname-overlay]')?.remove();
-  root.insertAdjacentHTML('beforeend',
+  document.querySelector('[data-member-nickname-overlay]')?.remove();
+  document.body.insertAdjacentHTML('beforeend',
     '<div class="member-nickname-overlay" data-member-nickname-overlay>' +
       '<form class="member-nickname-dialog" data-member-nickname-form role="dialog" aria-modal="true" aria-labelledby="member-nickname-title" data-user-id="' + esc(userId) + '">' +
         '<button type="button" class="member-nickname-close" data-action="close-member-nickname" aria-label="Закрыть">×</button>' +
@@ -2502,11 +2502,21 @@ function openMemberNicknameDialog(userId, memberName, currentNickname = '') {
         '</div>' +
       '</form>' +
     '</div>');
-  const input = root.querySelector('#member-nickname-input');
+  const overlay = document.querySelector('[data-member-nickname-overlay]');
+  const form = overlay?.querySelector('[data-member-nickname-form]');
+  const input = overlay?.querySelector('#member-nickname-input');
+  overlay?.addEventListener('click', event => {
+    if (event.target === overlay || event.target.closest('[data-action="close-member-nickname"]')) {
+      overlay.remove();
+    }
+  });
+  form?.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!state.busy) saveGroupMemberNickname(form);
+  });
   input?.focus();
   input?.select();
 }
-
 async function saveGroupMemberNickname(form) {
   if (state.role !== 'leader') return notify('Изменять клички может только староста.', 'error');
   const userId = form.dataset.userId;
@@ -2518,7 +2528,7 @@ async function saveGroupMemberNickname(form) {
     await updateDoc(doc(db, 'groups', state.group.id, 'members', userId), { nickname });
     state.groupMembers = state.groupMembers.map(member => member.id === userId ? { ...member, nickname } : member);
     state.collectionCache.delete('members');
-    root.querySelector('[data-member-nickname-overlay]')?.remove();
+    document.querySelector('[data-member-nickname-overlay]')?.remove();
     renderWorkspace();
     notify(nickname ? 'Кличка участника сохранена.' : 'Кличка удалена. Снова отображается «Студент».', 'success');
   } catch (error) {
