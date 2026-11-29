@@ -2449,10 +2449,12 @@ function renderManage() {
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
       '<div class="group-member-name">' +
       '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
-      (leader && !isLeader && !special ? '' : '<small>' + esc(memberLabel) + '</small>') +
+      (leader && !special ? '' : '<small>' + esc(memberLabel) + '</small>') +
       '</div>' +
       (isLeader
-        ? '<span class="group-member-role">Староста</span>' + (isCurrent ? '<button type="button" class="group-member-label-trigger group-member-subtitle-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить свою подпись">' + esc(memberLabel) + '</button>' : '')
+        ? (isCurrent
+          ? '<button type="button" class="group-member-role group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить свою подпись">' + esc(memberLabel) + '</button>'
+          : '<span class="group-member-role">Староста</span>')
         : (leader && !special
           ? '<button type="button" class="group-member-role student group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить кличку">' + esc(memberLabel) + '</button>'
           : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>')) +
