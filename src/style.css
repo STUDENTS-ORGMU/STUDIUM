@@ -2418,3 +2418,14 @@
 .current-lesson-banner.compact{margin:0 0 16px}
 @keyframes current-lesson-pulse{50%{box-shadow:0 0 0 8px rgba(53,189,120,0)}}
 @media(max-width:600px){.current-lesson-banner{padding:14px;gap:10px}.current-lesson-indicator{width:36px;height:36px;flex-basis:36px}.current-lesson-copy strong{font-size:15px}.current-lesson-live{font-size:9px;padding:5px 7px}}
+
+
+/* Keep the active sidebar icon readable against the selected navigation color. */
+.sidebar nav button.active .sidebar-icon{
+  color:inherit !important;
+  stroke:currentColor !important;
+}
+:root[data-theme-mode="dark"] .sidebar nav button.active .sidebar-icon{
+  color:#fff !important;
+  stroke:#fff !important;
+}
