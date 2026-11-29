@@ -2449,9 +2449,7 @@ function renderManage() {
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
       '<div class="group-member-name">' +
       '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
-      (leader && !isLeader && !special
-        ? '<button type="button" class="group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Нажми, чтобы изменить кличку">' + esc(memberLabel) + '</button>'
-        : '<small>' + esc(memberLabel) + '</small>') +
+      (leader && !isLeader && !special ? '' : '<small>' + esc(memberLabel) + '</small>') +
       '</div>' +
       (isLeader ? '<span class="group-member-role">Староста</span>' : (leader && !special
         ? '<button type="button" class="group-member-role student group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить кличку">' + esc(memberLabel) + '</button>'
@@ -2485,17 +2483,42 @@ function renderManage() {
 }
 
 
-async function saveGroupMemberNickname(userId, memberName, currentNickname = '') {
+function openMemberNicknameDialog(userId, memberName, currentNickname = '') {
   if (state.role !== 'leader' || !userId || userId === state.user.uid) return;
-  const entered = window.prompt('Укажи кличку для ' + (memberName || 'студента') + '. Оставь поле пустым, чтобы вернуть «Студент».', currentNickname);
-  if (entered === null) return;
-  const nickname = String(entered).trim().replace(/\\s+/g, ' ');
+  root.querySelector('[data-member-nickname-overlay]')?.remove();
+  root.insertAdjacentHTML('beforeend',
+    '<div class="member-nickname-overlay" data-member-nickname-overlay>' +
+      '<form class="member-nickname-dialog" data-member-nickname-form role="dialog" aria-modal="true" aria-labelledby="member-nickname-title" data-user-id="' + esc(userId) + '">' +
+        '<button type="button" class="member-nickname-close" data-action="close-member-nickname" aria-label="Закрыть">×</button>' +
+        '<div class="member-nickname-eyebrow">УПРАВЛЕНИЕ ГРУППОЙ</div>' +
+        '<h2 id="member-nickname-title">Изменить подпись</h2>' +
+        '<p class="member-nickname-description">Для участника: <strong>' + esc(memberName || 'Студент') + '</strong></p>' +
+        '<label class="member-nickname-field-label" for="member-nickname-input">Кличка</label>' +
+        '<input id="member-nickname-input" name="nickname" type="text" maxlength="32" autocomplete="off" placeholder="Например, Капитан" value="' + esc(currentNickname) + '">' +
+        '<div class="member-nickname-hint">Оставь поле пустым, чтобы вернуть стандартную подпись «Студент».</div>' +
+        '<div class="member-nickname-actions">' +
+          '<button type="button" class="btn ghost" data-action="close-member-nickname">Отмена</button>' +
+          '<button type="submit" class="btn primary">Сохранить</button>' +
+        '</div>' +
+      '</form>' +
+    '</div>');
+  const input = root.querySelector('#member-nickname-input');
+  input?.focus();
+  input?.select();
+}
+
+async function saveGroupMemberNickname(form) {
+  if (state.role !== 'leader') return notify('Изменять клички может только староста.', 'error');
+  const userId = form.dataset.userId;
+  if (!userId || userId === state.user.uid) return;
+  const nickname = String(new FormData(form).get('nickname') || '').trim().replace(/\\s+/g, ' ');
   if (nickname.length > 32) return notify('Кличка должна быть не длиннее 32 символов.', 'error');
   setBusy(true);
   try {
     await updateDoc(doc(db, 'groups', state.group.id, 'members', userId), { nickname });
     state.groupMembers = state.groupMembers.map(member => member.id === userId ? { ...member, nickname } : member);
     state.collectionCache.delete('members');
+    root.querySelector('[data-member-nickname-overlay]')?.remove();
     renderWorkspace();
     notify(nickname ? 'Кличка участника сохранена.' : 'Кличка удалена. Снова отображается «Студент».', 'success');
   } catch (error) {
@@ -3433,7 +3456,8 @@ function bindEvents() {
     if (button.dataset.action === 'close-material-preview') { root.querySelector('[data-material-preview-overlay]')?.remove(); return; }
     if (button.dataset.action === 'delete-material') return deleteGroupMaterial(button.dataset.id);
     if (button.dataset.action === 'delete-makeup') return deleteMakeup(button.dataset.id);
-    if (button.dataset.action === 'edit-member-nickname') return saveGroupMemberNickname(button.dataset.userId, button.dataset.userName, button.dataset.currentNickname || '');
+    if (button.dataset.action === 'edit-member-nickname') return openMemberNicknameDialog(button.dataset.userId, button.dataset.userName, button.dataset.currentNickname || '');
+    if (button.dataset.action === 'close-member-nickname') { root.querySelector('[data-member-nickname-overlay]')?.remove(); return; }
     if (button.dataset.action === 'remove-group-member') return removeGroupMember(button.dataset.userId, button.dataset.userName);
     if (button.dataset.action === 'remove-member-avatar') return removeMemberAvatar(button.dataset.userId, button.dataset.userName);
     if (button.dataset.action === 'export-attendance-report') {
@@ -3525,6 +3549,7 @@ function bindEvents() {
     if (form.id === 'lesson-form') return submitLesson(form);
     if (form.id === 'cycle-form') return saveCycle(form);
     if (form.id === 'group-academic-form') return saveGroupAcademicInfo(form);
+    if (form.matches('[data-member-nickname-form]')) return saveGroupMemberNickname(form);
     if (form.id === 'material-upload-form') return uploadGroupMaterial(form);
     if (form.id === 'material-link-form') return addGroupMaterialLink(form);
     if (form.id === 'makeup-form') return submitMakeup(form);
