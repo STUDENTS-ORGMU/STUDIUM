@@ -60,6 +60,8 @@ const state = {
   materials: [],
   notifications: [],
   notificationReactions: [],
+  announcementReadReceipts: [],
+  expandedReadEventId: null,
   reactionPickerEventId: null,
   inboxFilter: 'all',
   taskFiles: [],
@@ -511,6 +513,11 @@ async function ensureTabData(tab = state.tab) {
       if (state.group?.id === gid) {
         state.notifications = data || [];
         state.notificationReactions = reactions || [];
+        if (state.role === 'leader') {
+          const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: gid });
+          if (receiptsError) throw receiptsError;
+          state.announcementReadReceipts = receipts || [];
+        } else state.announcementReadReceipts = [];
       }
     })());
   }
@@ -531,6 +538,11 @@ async function loadWorkspace() {
   if (reactionError) throw reactionError;
   state.notifications = inboxRows || [];
   state.notificationReactions = reactionRows || [];
+  if (state.role === 'leader') {
+    const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
+    if (receiptsError) throw receiptsError;
+    state.announcementReadReceipts = receipts || [];
+  } else state.announcementReadReceipts = [];
 }
 
 function sidebarIcon(name) {
@@ -909,10 +921,18 @@ function renderInbox() {
         const picker = pickerOpen ? '<div class="reaction-picker">' + reactionEmojis.map(emoji =>
           '<button type="button" data-reaction-event="' + esc(item.id) + '" data-reaction-emoji="' + emoji + '" aria-label="Поставить реакцию ' + emoji + '">' + emoji + '</button>'
         ).join('') + '</div>' : '';
+        const receiptRows = state.announcementReadReceipts.filter(receipt => receipt.event_id === item.event_id);
+        const readRows = receiptRows.filter(receipt => receipt.read_at);
+        const readersOpen = state.expandedReadEventId === item.event_id;
+        const readers = readersOpen ? '<div class="reaction-who-list announcement-readers"><span class="reaction-who-title">Прочитали</span>' +
+          (readRows.length ? readRows.map(receipt => '<div class="reaction-who-row"><span>✓</span><span>' + esc(receipt.display_name || 'Участник') + '</span></div>').join('') : '<div class="muted">Пока никто не прочитал</div>') +
+          '<span class="reaction-who-title">Не прочитали</span>' +
+          (receiptRows.filter(receipt => !receipt.read_at).map(receipt => '<div class="reaction-who-row"><span>○</span><span>' + esc(receipt.display_name || 'Участник') + '</span></div>').join('') || '<div class="muted">Все прочитали</div>') + '</div>' : '';
         return '<div class="inbox-reactions">' + chips +
           '<button type="button" class="reaction-add' + (pickerOpen ? ' active' : '') + '" data-reaction-picker="' + esc(item.id) + '" aria-label="Добавить реакцию">＋</button>' +
           picker + '</div>' +
-          (reactionNames ? '<div class="reaction-who-list"><span class="reaction-who-title">Кто поставил реакции</span>' + reactionNames + '</div>' : '');
+          (reactionNames ? '<div class="reaction-who-list"><span class="reaction-who-title">Кто поставил реакции</span>' + reactionNames + '</div>' : '') +
+          (state.role === 'leader' ? '<div class="announcement-read-status"><button type="button" class="reaction-who-title" data-readers-toggle="' + esc(item.event_id) + '">Прочитали ' + readRows.length + ' из ' + receiptRows.length + ' · ' + (readersOpen ? 'Скрыть' : 'Кто именно?') + '</button>' + readers + '</div>' : '');
       })() : '') +
       '</div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
@@ -953,6 +973,10 @@ async function markNotificationRead(id) {
     .eq('id', id).eq('user_id', state.user.uid);
   if (error) return notify(error.message || 'Не удалось отметить уведомление.', 'error');
   item.read_at = readAt;
+  if (state.role === 'leader' && item.type === 'announcement') {
+    const receipt = state.announcementReadReceipts.find(row => row.event_id === item.event_id && row.user_id === state.user.uid);
+    if (receipt) receipt.read_at = readAt;
+  }
   renderWorkspace();
 }
 
@@ -3209,6 +3233,10 @@ function bindEvents() {
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
     if (button.dataset.inboxFilter) { state.inboxFilter = button.dataset.inboxFilter; return refreshActiveTab(); }
+    if (button.dataset.readersToggle) {
+      state.expandedReadEventId = state.expandedReadEventId === button.dataset.readersToggle ? null : button.dataset.readersToggle;
+      return renderWorkspace();
+    }
     if (button.dataset.reactionPicker) {
       state.reactionPickerEventId = state.reactionPickerEventId === button.dataset.reactionPicker ? null : button.dataset.reactionPicker;
       return renderWorkspace();
