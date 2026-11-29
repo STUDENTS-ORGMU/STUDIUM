@@ -2394,3 +2394,10 @@
 .task-edit-upload:hover .task-edit-upload-title{border-color:var(--accent);background:var(--paper)}
 .task-edit-upload input[type="file"]{padding:9px;border-style:dashed}
 .task-edit-upload small{max-width:560px;line-height:1.5}
+
+
+/* Announcement read receipts in the group leader inbox */
+.announcement-read-status{margin-top:9px}
+.announcement-read-toggle{border:0;background:transparent;padding:0;color:var(--muted);font:800 10px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.announcement-read-toggle:hover{color:var(--ink)}
+.announcement-readers{margin-top:8px}
