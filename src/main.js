@@ -474,7 +474,7 @@ async function ensureTabData(tab = state.tab) {
     add('lessons', query(lessonsRef, orderBy('weekday', 'asc'), orderBy('weekNumber', 'asc'), orderBy('startsAt', 'asc')), 'Расписание',
       snapshot => { state.lessons = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
   }
-  if (wantsOverview || wantsModeration) {
+  if (wantsOverview || wantsSchedule || wantsModeration) {
     const suggestionQuery = isLeader
       ? query(suggestionsRef, where('status', '==', 'pending'), orderBy('createdAt', 'desc'))
       : query(suggestionsRef, where('submittedBy', '==', userId), orderBy('createdAt', 'desc'));
@@ -1287,8 +1287,15 @@ function taskCards(items) {
     ].join('');
     const editor = editing
       ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload">Файлы<input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt"><small>Можно добавить до 10 файлов, каждый до 20 МБ</small></label><div class="task-edit-files">' + (editFileRows || '<p class="task-files-empty">Файлы ещё не добавлены</p>') + '</div><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
+      : (state.role !== 'leader' && state.editingTaskProposalId === task.id
+        ? '<form class="task-proposal-form" data-task-proposal="' + esc(task.id) + '"><p class="muted">Предложи исправленный вариант. Староста проверит его перед публикацией.</p><label>Как должно выглядеть ДЗ<textarea name="title" required rows="4" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><div class="actions"><button class="btn primary" type="submit">Отправить на рассмотрение</button><button class="btn ghost" type="button" data-action="cancel-task-proposal">Отмена</button></div></form>'
+        : '');
+    const pendingProposal = state.suggestions.find(item => item.proposalType === 'edit' && item.targetTaskId === task.id && item.status === 'pending');
+    const proposalButton = state.role !== 'leader' && !pendingProposal && !editing && state.editingTaskProposalId !== task.id
+      ? '<button type="button" class="btn ghost" data-action="propose-task-edit" data-id="' + esc(task.id) + '">Предложить правки</button>'
       : '';
-    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>') + editor + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls) + '</div></article>';
+    const proposalStatus = pendingProposal ? '<small class="muted">Предложение правок отправлено старосте</small>' : '';
+    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>') + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div></article>';
   }).join('') + '</div>';
 }
 
@@ -1384,8 +1391,8 @@ function renderModeration() {
       const fileRows = editing ? '<div class="suggestion-edit-files">' + editFiles.existing.map((file,index) => '<div class="task-file-chip"><span class="task-file-symbol">↧</span><span class="task-file-name">' + esc(file.name || 'Файл') + '</span><button type="button" class="task-file-remove" data-action="remove-suggestion-existing-file" data-index="' + index + '" aria-label="Удалить файл">×</button></div>').join('') + editFiles.added.map((file,index) => '<div class="task-file-chip"><span class="task-file-symbol">＋</span><span class="task-file-name">' + esc(file.name) + '</span><button type="button" class="task-file-remove" data-action="remove-suggestion-added-file" data-index="' + index + '" aria-label="Убрать файл">×</button></div>').join('') + '</div>' : '';
       const editor = editing
         ? '<form class="suggestion-edit-form" data-suggestion-edit="' + esc(item.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(item.title || '') + '</textarea><small class="muted">До 5 000 символов</small></label><label>Ссылка на материал<input name="attachmentUrl" type="url" maxlength="2048" value="' + esc(item.attachmentUrl || '') + '" placeholder="https://..."></label><label class="suggestion-file-picker">Добавить файлы<input name="newAttachments" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' + (state.uploadingSuggestionFiles === item.id ? '<p class="suggestion-upload-status" role="status"><span class="suggestion-upload-spinner"></span>Идёт загрузка файлов…</p>' : '') + fileRows + '<div class="actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn" type="button" data-edit-cancel>Отмена</button></div></form>'
-        : '<div class="actions"><button class="btn" type="button" data-edit-suggestion="' + esc(item.id) + '">Изменить ДЗ</button><button class="btn primary" data-review="approve" data-id="' + esc(item.id) + '">Одобрить и опубликовать</button><button class="btn danger" data-review="reject" data-id="' + esc(item.id) + '">Отклонить</button></div>';
-      return '<article class="panel moderation-card" data-key="suggestion-' + esc(item.id) + '"><div class="meta"><span>' + esc(item.subject || 'Без предмета') + '</span><span>Предложено ' + esc(dateText(item.createdAt)) + '</span></div><div class="suggestion-author">Предложил(а): <strong>' + esc(authorName || 'Участник группы') + '</strong></div><h2>' + esc(item.title) + '</h2>' + (item.attachments?.length ? '<div class="task-attachments">' + item.attachments.map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-suggestion-attachment" data-suggestion-id="' + esc(item.id) + '" data-attachment-index="' + index + '">↗ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('') + '</div>' : '') + (item.attachmentUrl ? '<p><a class="task-attachment-link" href="' + esc(item.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a></p>' : '') + '<div class="meta"><span>Пара: ' + esc([weekdayNames[item.weekday] || '', dateText(item.lessonDate), item.lessonTime || ''].filter(Boolean).join(' · ')) + '</span></div>' + editor + '</article>';
+        : '<div class="actions">' + (item.proposalType === 'edit' ? '<span class="muted">Предложение правок к существующему ДЗ</span>' : '<button class="btn" type="button" data-edit-suggestion="' + esc(item.id) + '">Изменить ДЗ</button>') + '<button class="btn primary" data-review="approve" data-id="' + esc(item.id) + '">' + (item.proposalType === 'edit' ? 'Принять правки' : 'Одобрить и опубликовать') + '</button><button class="btn danger" data-review="reject" data-id="' + esc(item.id) + '">Отклонить</button></div>';
+      return '<article class="panel moderation-card" data-key="suggestion-' + esc(item.id) + '"><div class="meta"><span>' + esc(item.subject || 'Без предмета') + '</span><span>Предложено ' + esc(dateText(item.createdAt)) + '</span></div><div class="suggestion-author">Предложил(а): <strong>' + esc(authorName || 'Участник группы') + '</strong></div>' + (item.proposalType === 'edit' ? '<p class="eyebrow">ПРЕДЛОЖЕНИЕ ПРАВОК К СУЩЕСТВУЮЩЕМУ ДЗ</p>' : '') + '<h2>' + esc(item.title) + '</h2>' + (item.attachments?.length ? '<div class="task-attachments">' + item.attachments.map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-suggestion-attachment" data-suggestion-id="' + esc(item.id) + '" data-attachment-index="' + index + '">↗ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('') + '</div>' : '') + (item.attachmentUrl ? '<p><a class="task-attachment-link" href="' + esc(item.attachmentUrl) + '" target="_blank" rel="noopener noreferrer">↗ Открыть ссылку</a></p>' : '') + '<div class="meta"><span>Пара: ' + esc([weekdayNames[item.weekday] || '', dateText(item.lessonDate), item.lessonTime || ''].filter(Boolean).join(' · ')) + '</span></div>' + editor + '</article>';
     }).join('') + '</div>' : empty('Новых предложений нет', 'Когда студент предложит домашнее задание, оно появится здесь.')) +
     (reviewed.length ? '<section class="section"><h2>Рассмотренные предложения</h2><div class="history">' + reviewed.slice(0,8).map(item => '<div><span>' + esc(item.title) + '</span><span class="status ' + item.status + '">' + (item.status === 'approved' ? 'Опубликовано' : 'Отклонено') + '</span></div>').join('') + '</div></section>' : '');
 }
@@ -2842,6 +2849,46 @@ async function saveSuggestionEdits(form) {
   } finally { state.uploadingSuggestionFiles = null; setBusy(false); render(); }
 }
 
+async function submitTaskEditProposal(form) {
+  if (state.role === 'leader') return;
+  const taskId = form.dataset.taskProposal;
+  const task = state.tasks.find(item => item.id === taskId);
+  if (!task) return notify('Домашнее задание не найдено.', 'error');
+  const values = new FormData(form);
+  const title = String(values.get('title') || '').trim();
+  const rawUrl = String(values.get('attachmentUrl') || '').trim();
+  if (!title) return notify('Укажи предлагаемый текст задания.', 'error');
+  if (title.length > 5000) return notify('Описание не должно превышать 5 000 символов.', 'error');
+  let attachmentUrl = '';
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error();
+      attachmentUrl = parsed.href;
+    } catch { return notify('Укажи корректную ссылку с https:// или http://.', 'error'); }
+  }
+  setBusy(true);
+  try {
+    const payload = {
+      proposalType: 'edit', targetTaskId: task.id,
+      originalTitle: task.title || '', title, attachmentUrl,
+      attachments: task.attachments || [],
+      subject: task.subject || '', lessonDate: task.lessonDate || null,
+      lessonId: task.lessonId || null, weekday: task.weekday || null,
+      weekNumber: task.weekNumber || null, lessonTime: task.lessonTime || '',
+      submittedBy: state.user.uid, status: 'pending', createdAt: serverTimestamp()
+    };
+    const ref = await addDoc(groupCollection('taskSuggestions'), payload);
+    state.suggestions = [{ id: ref.id, ...payload, createdAt: new Date().toISOString() }, ...state.suggestions];
+    state.collectionCache.delete('suggestions:' + state.user.uid);
+    state.editingTaskProposalId = null;
+    notify('Предложение правок отправлено старосте.', 'success');
+    refreshActiveTab();
+  } catch (error) {
+    notify(error.message || 'Не удалось отправить предложение правок.', 'error');
+  } finally { setBusy(false); }
+}
+
 async function reviewSuggestion(suggestionId, approve) {
   setBusy(true);
   try {
@@ -2854,7 +2901,21 @@ async function reviewSuggestion(suggestionId, approve) {
       const suggestion = snapshot.data();
       if (suggestion.status !== 'pending') throw new Error('Предложение уже рассмотрено.');
       reviewedSuggestion = suggestion;
-      if (approve) {
+      if (approve && suggestion.proposalType === 'edit') {
+        if (!suggestion.targetTaskId) throw new Error('Не найдено исходное домашнее задание.');
+        const targetTaskRef = groupDocument('tasks', suggestion.targetTaskId);
+        const targetSnapshot = await transaction.get(targetTaskRef);
+        if (!targetSnapshot.exists()) throw new Error('Исходное домашнее задание уже удалено.');
+        transaction.update(targetTaskRef, {
+          title: suggestion.title,
+          attachmentUrl: suggestion.attachmentUrl || '',
+          attachments: suggestion.attachments || targetSnapshot.data().attachments || [],
+          updatedAt: serverTimestamp()
+        });
+        transaction.update(suggestionRef, {
+          status: 'approved', reviewedBy: state.user.uid, reviewedAt: serverTimestamp(), publishedTaskId: suggestion.targetTaskId
+        });
+      } else if (approve) {
         transaction.set(taskRef, {
           subject: suggestion.subject || '', title: suggestion.title, description: '',
           attachments: suggestion.attachments || [], attachmentUrl: suggestion.attachmentUrl || '',
@@ -2873,10 +2934,16 @@ async function reviewSuggestion(suggestionId, approve) {
     state.suggestions = state.suggestions.filter(item => item.id !== suggestionId);
     state.collectionCache.delete('suggestions:pending');
     if (approve && reviewedSuggestion) {
-      state.tasks = [...state.tasks, {
-        id: taskRef.id, ...reviewedSuggestion, description: '',
-        createdBy: state.user.uid, createdAt: new Date().toISOString(), sourceSuggestionId: suggestionId
-      }];
+      if (reviewedSuggestion.proposalType === 'edit') {
+        state.tasks = state.tasks.map(task => task.id === reviewedSuggestion.targetTaskId
+          ? { ...task, title: reviewedSuggestion.title, attachmentUrl: reviewedSuggestion.attachmentUrl || '', attachments: reviewedSuggestion.attachments || task.attachments || [] }
+          : task);
+      } else {
+        state.tasks = [...state.tasks, {
+          id: taskRef.id, ...reviewedSuggestion, description: '',
+          createdBy: state.user.uid, createdAt: new Date().toISOString(), sourceSuggestionId: suggestionId
+        }];
+      }
       state.collectionCache.delete('tasks');
     }
     refreshActiveTab();
@@ -3218,6 +3285,8 @@ function bindEvents() {
       return renderWorkspace();
     }
 
+    if (button.dataset.action === 'propose-task-edit') { state.editingTaskProposalId = button.dataset.id; return refreshActiveTab(); }
+    if (button.dataset.action === 'cancel-task-proposal') { state.editingTaskProposalId = null; return refreshActiveTab(); }
     if (button.dataset.action === 'edit-task') { state.editingTaskId = button.dataset.id; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
     if (button.dataset.action === 'cancel-edit-task') { state.editingTaskId = null; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
     if (button.dataset.action === 'remove-task-existing-file') { state.editingTaskFiles.existing.splice(Number(button.dataset.index), 1); return refreshActiveTab(); }
@@ -3325,6 +3394,7 @@ function bindEvents() {
     if (form.id === 'create-group') return createGroup(form);
     if (form.id === 'join-group') return joinGroup(form);
     if (form.matches('[data-suggestion-edit]')) return saveSuggestionEdits(form);
+    if (form.matches('[data-task-proposal]')) return submitTaskEditProposal(form);
     if (form.matches('[data-task-edit]')) return saveTaskEdits(form);
     if (form.id === 'task-form') return submitTask(form);
     if (form.id === 'lesson-form') return submitLesson(form);
