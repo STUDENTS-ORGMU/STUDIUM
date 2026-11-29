@@ -2472,3 +2472,55 @@
 @keyframes member-nickname-fade{from{opacity:0}to{opacity:1}}
 @keyframes member-nickname-rise{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.member-nickname-dialog{padding:25px 20px 20px;border-radius:18px}.member-nickname-dialog h2{font-size:21px}.member-nickname-actions .btn{flex:1;min-width:0}}
+
+
+/* Theme-aware contrast fix for the student attendance page */
+:root[data-theme] .content>.student-attendance-page{
+  background:var(--paper);
+  color:var(--ink);
+  border-color:var(--line);
+}
+:root[data-theme] .content>.student-attendance-page .student-attendance-header h1,
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson-title h2,
+:root[data-theme] .content>.student-attendance-page .empty h3{
+  color:var(--ink);
+}
+:root[data-theme] .content>.student-attendance-page .student-attendance-header p,
+:root[data-theme] .content>.student-attendance-page .student-attendance-caption,
+:root[data-theme] .content>.student-attendance-page .empty p,
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson-title small,
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson-title p{
+  color:var(--muted);
+}
+:root[data-theme] .content>.student-attendance-page .student-attendance-date span{
+  color:var(--ink);
+}
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson{
+  background:var(--theme-lecture);
+  color:var(--ink);
+  border-color:var(--line);
+}
+:root[data-theme] .content>.student-attendance-page .empty{
+  background:var(--soft);
+  color:var(--ink);
+  border-color:var(--line);
+}
+:root[data-theme] .content>.student-attendance-page .attendance-all-button,
+:root[data-theme] .content>.student-attendance-page .attendance-choice{
+  background:var(--paper);
+  color:var(--ink);
+  border-color:var(--line);
+}
+:root[data-theme] .content>.student-attendance-page .attendance-all-button.active,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.attend,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.miss{
+  background:var(--theme-accent);
+  color:#fff;
+  border-color:var(--theme-accent);
+}
+:root[data-theme] .content>.student-attendance-page .student-attendance-date input{
+  background:var(--paper);
+  color:var(--ink);
+  border-color:var(--line);
+  color-scheme:inherit;
+}
