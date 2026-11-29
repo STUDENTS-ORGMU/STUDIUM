@@ -2447,9 +2447,11 @@ function renderManage() {
     const memberLabel = special ? 'Бегущий по болоту' : (isLeader ? 'Староста' : (nickname || 'Студент'));
     return '<article class="group-member-row' + (special ? ' group-member-row-special' : '') + '">' +
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
-      '<div class="group-member-name"><strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
+      '<div class="group-member-name">' +
+      (leader && !isLeader && !special
+        ? '<button type="button" class="group-member-name-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Нажми, чтобы изменить кличку">' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</button>'
+        : '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>') +
       '<small>' + esc(memberLabel) + '</small>' +
-      (leader && !isLeader && !special ? '<form class="group-member-nickname-form" data-member-nickname-form data-user-id="' + esc(member.id) + '"><input name="nickname" type="text" maxlength="32" value="' + esc(nickname) + '" placeholder="Написать кличку" aria-label="Кличка для ' + esc(name) + '"><button type="submit" class="btn ghost">Сохранить</button></form>' : '') +
       '</div>' +
       (isLeader ? '<span class="group-member-role">Староста</span>' : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>') +
       (leader && !isLeader && !isCurrent ? '<label class="btn ghost group-member-avatar-upload">' + (member.groupAvatarPath ? 'Изменить фото' : 'Добавить фото') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-avatar-for="' + esc(member.id) + '" hidden></label>' +
@@ -2481,11 +2483,11 @@ function renderManage() {
 }
 
 
-async function saveGroupMemberNickname(form) {
-  if (state.role !== 'leader') return notify('Изменять клички может только староста.', 'error');
-  const userId = form.dataset.userId;
-  if (!userId || userId === state.user.uid) return;
-  const nickname = String(new FormData(form).get('nickname') || '').trim().replace(/\\s+/g, ' ');
+async function saveGroupMemberNickname(userId, memberName, currentNickname = '') {
+  if (state.role !== 'leader' || !userId || userId === state.user.uid) return;
+  const entered = window.prompt('Укажи кличку для ' + (memberName || 'студента') + '. Оставь поле пустым, чтобы вернуть «Студент».', currentNickname);
+  if (entered === null) return;
+  const nickname = String(entered).trim().replace(/\\s+/g, ' ');
   if (nickname.length > 32) return notify('Кличка должна быть не длиннее 32 символов.', 'error');
   setBusy(true);
   try {
@@ -3429,6 +3431,7 @@ function bindEvents() {
     if (button.dataset.action === 'close-material-preview') { root.querySelector('[data-material-preview-overlay]')?.remove(); return; }
     if (button.dataset.action === 'delete-material') return deleteGroupMaterial(button.dataset.id);
     if (button.dataset.action === 'delete-makeup') return deleteMakeup(button.dataset.id);
+    if (button.dataset.action === 'edit-member-nickname') return saveGroupMemberNickname(button.dataset.userId, button.dataset.userName, button.dataset.currentNickname || '');
     if (button.dataset.action === 'remove-group-member') return removeGroupMember(button.dataset.userId, button.dataset.userName);
     if (button.dataset.action === 'remove-member-avatar') return removeMemberAvatar(button.dataset.userId, button.dataset.userName);
     if (button.dataset.action === 'export-attendance-report') {
@@ -3520,7 +3523,6 @@ function bindEvents() {
     if (form.id === 'lesson-form') return submitLesson(form);
     if (form.id === 'cycle-form') return saveCycle(form);
     if (form.id === 'group-academic-form') return saveGroupAcademicInfo(form);
-    if (form.matches('[data-member-nickname-form]')) return saveGroupMemberNickname(form);
     if (form.id === 'material-upload-form') return uploadGroupMaterial(form);
     if (form.id === 'material-link-form') return addGroupMaterialLink(form);
     if (form.id === 'makeup-form') return submitMakeup(form);
