@@ -78,6 +78,7 @@ const state = {
   attendanceDate: today(),
   scheduleEditorSlot: null,
   selectedScheduleLessonId: null,
+  lastClockMinute: null,
   busy: false,
   authMode: 'login',
   liveUnsubscribers: [],
@@ -1247,6 +1248,48 @@ function renderDeadlines() {
     '</section>';
 }
 
+function getCurrentLessonInfo(now = new Date()) {
+  if (!state.group || !state.lessons.length) return { status: 'none', lesson: null };
+  const weekday = ((now.getDay() + 6) % 7) + 1;
+  if (weekday > 6) return { status: 'none', lesson: null };
+  const weekNumber = lessonWeekFor(today());
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const todaysLessons = state.lessons
+    .filter(lesson => Number(lesson.weekday) === weekday && Number(lesson.weekNumber) === weekNumber)
+    .map(lesson => {
+      const start = timeToMinutes(lesson.startsAt);
+      const startIndex = lessonStartIndex(lesson);
+      const span = startIndex >= 0 ? lessonSpan(lesson, startIndex) : 1;
+      const end = timeToMinutes(lesson.endsAt) ??
+        (startIndex >= 0 ? timeToMinutes(schedulePeriods[Math.min(schedulePeriods.length - 1, startIndex + span - 1)]?.end) : null);
+      return { lesson, start, end };
+    })
+    .filter(item => item.start !== null)
+    .sort((a, b) => a.start - b.start);
+  const active = todaysLessons.find(item => item.end !== null && currentMinutes >= item.start && currentMinutes < item.end);
+  if (active) return { status: 'active', ...active };
+  const next = todaysLessons.find(item => item.start > currentMinutes);
+  return next ? { status: 'upcoming', ...next } : { status: 'none', lesson: null };
+}
+
+function renderCurrentLessonBanner(compact = false) {
+  const info = getCurrentLessonInfo();
+  const active = info.status === 'active';
+  const upcoming = info.status === 'upcoming';
+  const lesson = info.lesson;
+  const label = active ? 'СЕЙЧАС ИДЁТ ПАРА' : upcoming ? 'СЛЕДУЮЩАЯ ПАРА' : 'СЕЙЧАС ПАР НЕТ';
+  const subject = lesson?.subject || (state.lessons.length ? 'Занятия на сегодня закончились' : 'Расписание пока не заполнено');
+  const time = lesson ? (lesson.startsAt || '') + (lesson.endsAt ? '–' + lesson.endsAt : '') : '';
+  const room = lesson?.room ? ' · ауд. ' + esc(lesson.room) : '';
+  const note = active ? 'До конца пары: ' + (lesson.endsAt || 'время окончания не указано') : upcoming ? 'Начало в ' + (lesson.startsAt || '—') : 'Проверь расписание группы';
+  return '<section class="current-lesson-banner' + (active ? ' is-active' : upcoming ? ' is-upcoming' : ' is-empty') + (compact ? ' compact' : '') + '">' +
+    '<div class="current-lesson-indicator"><span></span></div>' +
+    '<div class="current-lesson-copy"><small>' + label + '</small><strong>' + esc(subject) + '</strong>' +
+    '<span>' + esc(time) + room + (time ? ' · ' : '') + esc(note) + '</span></div>' +
+    (active ? '<span class="current-lesson-live">ИДЁТ</span>' : '') +
+    '</section>';
+}
+
 function renderOverview() {
   const pending = state.suggestions.filter(item => item.status === 'pending').length;
   const completed = state.tasks.filter(item => state.progress.get(item.id) === true).length;
@@ -1283,7 +1326,7 @@ function renderOverview() {
         ? { title: 'Добрый вечер', emoji: '🌆', note: 'Удачного завершения дня' }
         : { title: 'Доброй ночи', emoji: '🌙', note: 'Пора немного отдохнуть' };
   const welcome = '<section class="overview-welcome"><div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p><h1>' + greeting.title + ', <span class="welcome-name-inline">' + esc(displayFullName(state.profile).trim().split(/\s+/)[1] || displayFullName(state.profile).trim().split(/\s+/)[0] || '') + '</span> <span class="welcome-emoji">' + greeting.emoji + '</span></h1><p class="welcome-note">' + greeting.note + '</p></div><div class="welcome-decoration" aria-hidden="true">' + greeting.emoji + '</div><button class="btn primary" data-tab="tasks">Открыть задания <span aria-hidden="true">→</span></button></section>';
-  return welcome +
+  return welcome + renderCurrentLessonBanner() +
     '<div class="stats"><article><small>Заданий в группе</small><strong>' + state.tasks.length + '</strong></article><article><small>Выполнено тобой</small><strong>' + completed + '</strong></article><article><small>Ближайший дедлайн</small><strong class="date-stat">' + esc(deadlineDate ? dateText(deadlineDate) : 'Нет заданий') + '</strong>' + deadlineDetail + '</article>' + moderationStat + studentLessonStat + '</div>' +
     '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' +
       (unfinishedTasks.length ? taskCards(unfinishedTasks.slice(0,3)) : empty('Все задания выполнены', 'Новых невыполненных домашних заданий пока нет.')) + '</section>';
@@ -1633,7 +1676,7 @@ function renderSchedule() {
     ? 'Нажми на пару, чтобы увидеть связанные с ней задания. Для добавления занятия наведи курсор на свободную ячейку.'
     : 'Нажми на пару, чтобы увидеть домашние задания именно к этому занятию.';
   return heading('УЧЕБНЫЙ ПРОЦЕСС', 'Расписание и домашние задания', hint) +
-    weekSummary + weeks + renderHomeworkPanel();
+    renderCurrentLessonBanner(true) + weekSummary + weeks + renderHomeworkPanel();
 }
 
 function lessonWeekFor(date) {
@@ -3612,6 +3655,15 @@ async function doSignOut() {
 
 function start() {
   applyTheme(state.theme);
+  if (!start.clockRefresh) {
+    start.clockRefresh = setInterval(() => {
+      if (!state.user || !state.group) return;
+      const minuteKey = Math.floor(Date.now() / 60000);
+      if (state.lastClockMinute === minuteKey) return;
+      state.lastClockMinute = minuteKey;
+      if (state.tab === 'overview' || state.tab === 'schedule' || state.tab === 'tasks') refreshActiveTab();
+    }, 10000);
+  }
   bindEvents();
   if (!supabaseConfigured) return renderSetup();
   supabase.auth.onAuthStateChange((_event, session) => {
