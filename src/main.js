@@ -2529,7 +2529,12 @@ async function saveGroupMemberNickname(form) {
   if (nickname.length > 32) return notify('Кличка должна быть не длиннее 32 символов.', 'error');
   setBusy(true);
   try {
-    await updateDoc(doc(db, 'groups', state.group.id, 'members', userId), { nickname });
+    const { error: nicknameError } = await supabase.rpc('set_group_member_nickname', {
+      p_group_id: state.group.id,
+      p_user_id: userId,
+      p_nickname: nickname
+    });
+    if (nicknameError) throw nicknameError;
     state.groupMembers = state.groupMembers.map(member => member.id === userId ? { ...member, nickname } : member);
     state.collectionCache.delete('members');
     document.querySelector('[data-member-nickname-overlay]')?.remove();
