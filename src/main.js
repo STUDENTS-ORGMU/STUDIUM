@@ -67,6 +67,7 @@ const state = {
   editingTaskId: null,
   editingTaskFilesFor: null,
   editingTaskFiles: { existing: [], added: [] },
+  taskProposalFiles: [],
   editingSuggestionFiles: { existing: [], added: [] },
   makeups: [],
   groupMembers: [],
@@ -1285,10 +1286,11 @@ function taskCards(items) {
       ...editFiles.existing.map((file, index) => '<div class="task-file-chip"><span class="task-file-symbol">↗</span><span class="task-file-name">' + esc(file.name) + '<small>' + (Number(file.size) < 1024*1024 ? (Number(file.size || 0)/1024).toFixed(0)+' КБ' : (Number(file.size)/1024/1024).toFixed(1)+' МБ') + '</small></span><button type="button" class="task-file-remove" data-action="remove-task-existing-file" data-index="' + index + '" aria-label="Удалить ' + esc(file.name) + '">×</button></div>').join(''),
       ...editFiles.added.map((file, index) => '<div class="task-file-chip"><span class="task-file-symbol">＋</span><span class="task-file-name">' + esc(file.name) + '<small>' + (file.size < 1024*1024 ? (file.size/1024).toFixed(0)+' КБ' : (file.size/1024/1024).toFixed(1)+' МБ') + '</small></span><button type="button" class="task-file-remove" data-action="remove-task-added-file" data-index="' + index + '" aria-label="Убрать ' + esc(file.name) + '">×</button></div>').join('')
     ].join('');
+    const proposalFileRows = (state.taskProposalFiles || []).map((file, index) => '<div class="task-file-chip"><span class="task-file-symbol">＋</span><span class="task-file-name">' + esc(file.name) + '<small>' + (file.size < 1024*1024 ? (file.size/1024).toFixed(0)+' КБ' : (file.size/1024/1024).toFixed(1)+' МБ') + '</small></span><button type="button" class="task-file-remove" data-action="remove-task-proposal-file" data-index="' + index + '" aria-label="Убрать ' + esc(file.name) + '">×</button></div>').join('');
     const editor = editing
       ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload"><span class="task-edit-upload-title">＋ Добавить файлы</span><input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt"><small>Можно добавлять файлы по одному или несколькими партиями. Каждый выбор добавится к списку. До 10 файлов, каждый до 20 МБ.</small></label><div class="task-edit-files">' + (editFileRows || '<p class="task-files-empty">Файлы ещё не добавлены</p>') + '</div><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
       : (state.role !== 'leader' && state.editingTaskProposalId === task.id
-        ? '<form class="form task-proposal-form" data-task-proposal="' + esc(task.id) + '"><p class="muted">Предложи исправленный вариант. Староста проверит его перед публикацией.</p><label>Как должно выглядеть ДЗ<textarea name="title" required rows="4" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload">Добавить файлы<input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt,.rtf"><small>Можно добавить до 10 файлов, каждый до 20 МБ</small></label><div class="actions"><button class="btn primary" type="submit">Отправить на рассмотрение</button><button class="btn ghost" type="button" data-action="cancel-task-proposal">Отмена</button></div></form>'
+        ? '<form class="form task-proposal-form" data-task-proposal="' + esc(task.id) + '"><p class="muted">Предложи исправленный вариант. Староста проверит его перед публикацией.</p><label>Как должно выглядеть ДЗ<textarea name="title" required rows="4" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload"><span class="task-edit-upload-title">＋ Добавить файлы</span><input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt,.rtf"><small>Можно добавлять файлы по одному или несколькими партиями. До 10 файлов всего, каждый до 20 МБ.</small></label><div class="task-edit-files">' + (proposalFileRows || '<p class="task-files-empty">Новые файлы ещё не добавлены</p>') + '</div><div class="actions"><button class="btn primary" type="submit">Отправить на рассмотрение</button><button class="btn ghost" type="button" data-action="cancel-task-proposal">Отмена</button></div></form>'
         : '');
     const pendingProposal = state.suggestions.find(item => item.proposalType === 'edit' && item.targetTaskId === task.id && item.status === 'pending');
     const proposalButton = state.role !== 'leader' && !pendingProposal && !editing && state.editingTaskProposalId !== task.id
@@ -2867,8 +2869,8 @@ async function submitTaskEditProposal(form) {
       attachmentUrl = parsed.href;
     } catch { return notify('Укажи корректную ссылку с https:// или http://.', 'error'); }
   }
-  const files = [...(values.getAll('newAttachments') || [])].filter(file => file && file.size > 0);
-  if (files.length > 10) return notify('Можно прикрепить не более 10 файлов.', 'error');
+  const files = [...(state.taskProposalFiles || [])];
+  if ((task.attachments || []).length + files.length > 10) return notify('В задании может быть не более 10 файлов всего.', 'error');
   if (files.some(file => file.size > 20 * 1024 * 1024)) return notify('Размер каждого файла не должен превышать 20 МБ.', 'error');
   const uploadedPaths = [];
   setBusy(true);
@@ -2897,6 +2899,7 @@ async function submitTaskEditProposal(form) {
     state.suggestions = [{ id: ref.id, ...payload, createdAt: new Date().toISOString() }, ...state.suggestions];
     state.collectionCache.delete('suggestions:' + state.user.uid);
     state.editingTaskProposalId = null;
+    state.taskProposalFiles = [];
     notify('Предложение правок с файлами отправлено старосте.', 'success');
     refreshActiveTab();
   } catch (error) {
@@ -3301,8 +3304,9 @@ function bindEvents() {
       return renderWorkspace();
     }
 
-    if (button.dataset.action === 'propose-task-edit') { state.editingTaskProposalId = button.dataset.id; return refreshActiveTab(); }
-    if (button.dataset.action === 'cancel-task-proposal') { state.editingTaskProposalId = null; return refreshActiveTab(); }
+    if (button.dataset.action === 'propose-task-edit') { state.editingTaskProposalId = button.dataset.id; state.taskProposalFiles = []; return refreshActiveTab(); }
+    if (button.dataset.action === 'cancel-task-proposal') { state.editingTaskProposalId = null; state.taskProposalFiles = []; return refreshActiveTab(); }
+    if (button.dataset.action === 'remove-task-proposal-file') { state.taskProposalFiles.splice(Number(button.dataset.index), 1); return refreshActiveTab(); }
     if (button.dataset.action === 'edit-task') { state.editingTaskId = button.dataset.id; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
     if (button.dataset.action === 'cancel-edit-task') { state.editingTaskId = null; state.editingTaskFilesFor = null; state.editingTaskFiles = { existing: [], added: [] }; return refreshActiveTab(); }
     if (button.dataset.action === 'remove-task-existing-file') { state.editingTaskFiles.existing.splice(Number(button.dataset.index), 1); return refreshActiveTab(); }
@@ -3445,6 +3449,21 @@ function bindEvents() {
       }
       event.target.value = '';
       return render();
+    }
+    if (event.target.matches('[data-task-proposal] [name="newAttachments"]')) {
+      const picked = Array.from(event.target.files || []);
+      const current = state.taskProposalFiles || (state.taskProposalFiles = []);
+      for (const file of picked) {
+        const duplicate = current.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+        if (!duplicate && current.length < 10) current.push(file);
+      }
+      event.target.value = '';
+      if (current.length >= 10 && picked.length) notify('Достигнут лимит: не более 10 файлов.', 'info');
+      if (current.some(file => file.size > 20 * 1024 * 1024)) {
+        state.taskProposalFiles = current.filter(file => file.size <= 20 * 1024 * 1024);
+        notify('Размер каждого файла не должен превышать 20 МБ.', 'error');
+      }
+      return refreshActiveTab();
     }
     if (event.target.matches('[data-task-edit] [name="newAttachments"]')) {
       const picked = Array.from(event.target.files || []);
