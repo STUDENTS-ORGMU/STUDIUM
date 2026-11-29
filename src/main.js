@@ -1288,7 +1288,7 @@ function taskCards(items) {
     const editor = editing
       ? '<form class="task-edit-form" data-task-edit="' + esc(task.id) + '"><label>Описание задания<textarea name="title" required rows="5" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload">Файлы<input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt"><small>Можно добавить до 10 файлов, каждый до 20 МБ</small></label><div class="task-edit-files">' + (editFileRows || '<p class="task-files-empty">Файлы ещё не добавлены</p>') + '</div><div class="task-edit-actions"><button class="btn primary" type="submit">Сохранить изменения</button><button class="btn ghost" type="button" data-action="cancel-edit-task">Отмена</button></div></form>'
       : (state.role !== 'leader' && state.editingTaskProposalId === task.id
-        ? '<form class="form task-proposal-form" data-task-proposal="' + esc(task.id) + '"><p class="muted">Предложи исправленный вариант. Староста проверит его перед публикацией.</p><label>Как должно выглядеть ДЗ<textarea name="title" required rows="4" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><div class="actions"><button class="btn primary" type="submit">Отправить на рассмотрение</button><button class="btn ghost" type="button" data-action="cancel-task-proposal">Отмена</button></div></form>'
+        ? '<form class="form task-proposal-form" data-task-proposal="' + esc(task.id) + '"><p class="muted">Предложи исправленный вариант. Староста проверит его перед публикацией.</p><label>Как должно выглядеть ДЗ<textarea name="title" required rows="4" maxlength="5000">' + esc(task.title || '') + '</textarea></label><label>Ссылка (необязательно)<input type="url" name="attachmentUrl" maxlength="2048" value="' + esc(task.attachmentUrl || '') + '" placeholder="https://..."></label><label class="task-edit-upload">Добавить файлы<input type="file" name="newAttachments" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.txt,.rtf"><small>Можно добавить до 10 файлов, каждый до 20 МБ</small></label><div class="actions"><button class="btn primary" type="submit">Отправить на рассмотрение</button><button class="btn ghost" type="button" data-action="cancel-task-proposal">Отмена</button></div></form>'
         : '');
     const pendingProposal = state.suggestions.find(item => item.proposalType === 'edit' && item.targetTaskId === task.id && item.status === 'pending');
     const proposalButton = state.role !== 'leader' && !pendingProposal && !editing && state.editingTaskProposalId !== task.id
@@ -2867,12 +2867,27 @@ async function submitTaskEditProposal(form) {
       attachmentUrl = parsed.href;
     } catch { return notify('Укажи корректную ссылку с https:// или http://.', 'error'); }
   }
+  const files = [...(values.getAll('newAttachments') || [])].filter(file => file && file.size > 0);
+  if (files.length > 10) return notify('Можно прикрепить не более 10 файлов.', 'error');
+  if (files.some(file => file.size > 20 * 1024 * 1024)) return notify('Размер каждого файла не должен превышать 20 МБ.', 'error');
+  const uploadedPaths = [];
   setBusy(true);
   try {
+    const attachments = [...(task.attachments || [])];
+    for (const file of files) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = state.group.id + '/homework-proposals/' + state.user.uid + '/' + task.id + '/' + crypto.randomUUID() + '_' + safeName;
+      const { error } = await supabase.storage.from('group-materials').upload(storagePath, file, {
+        contentType: file.type || 'application/octet-stream', upsert: false
+      });
+      if (error) throw error;
+      uploadedPaths.push(storagePath);
+      attachments.push({ name: file.name, size: file.size, contentType: file.type || 'application/octet-stream', storagePath });
+    }
     const payload = {
       proposalType: 'edit', targetTaskId: task.id,
       originalTitle: task.title || '', title, attachmentUrl,
-      attachments: task.attachments || [],
+      attachments,
       subject: task.subject || '', lessonDate: task.lessonDate || null,
       lessonId: task.lessonId || null, weekday: task.weekday || null,
       weekNumber: task.weekNumber || null, lessonTime: task.lessonTime || '',
@@ -2882,9 +2897,10 @@ async function submitTaskEditProposal(form) {
     state.suggestions = [{ id: ref.id, ...payload, createdAt: new Date().toISOString() }, ...state.suggestions];
     state.collectionCache.delete('suggestions:' + state.user.uid);
     state.editingTaskProposalId = null;
-    notify('Предложение правок отправлено старосте.', 'success');
+    notify('Предложение правок с файлами отправлено старосте.', 'success');
     refreshActiveTab();
   } catch (error) {
+    if (uploadedPaths.length) await supabase.storage.from('group-materials').remove(uploadedPaths).catch(() => {});
     notify(error.message || 'Не удалось отправить предложение правок.', 'error');
   } finally { setBusy(false); }
 }
