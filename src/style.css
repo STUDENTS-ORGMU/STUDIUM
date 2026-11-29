@@ -2431,9 +2431,10 @@
 }
 
 
-/* Group leader controls for assigning student nicknames. */
-.group-member-nickname-form{display:flex;align-items:center;gap:7px;margin-top:8px;max-width:340px}
-.group-member-nickname-form input{min-width:0;flex:1;width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--paper);color:var(--ink);font:500 12px 'DM Sans',sans-serif;outline:none}
-.group-member-nickname-form input:focus{border-color:var(--theme-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 18%,transparent)}
-.group-member-nickname-form .btn{padding:8px 11px;font-size:10px}
-@media(max-width:680px){.group-member-nickname-form{max-width:100%;flex-wrap:wrap}.group-member-nickname-form input{flex-basis:150px}}
+
+
+/* Click a student's name to edit their nickname (leader only). */
+.group-member-name-trigger{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer;border-radius:5px}
+.group-member-name-trigger:hover{color:var(--theme-accent);text-decoration:underline;text-underline-offset:3px}
+.group-member-name-trigger:focus-visible{outline:2px solid var(--theme-accent);outline-offset:4px}
+.group-member-name-trigger .group-you-label{font-size:10px}
