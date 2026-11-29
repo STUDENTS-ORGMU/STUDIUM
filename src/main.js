@@ -2448,12 +2448,14 @@ function renderManage() {
     return '<article class="group-member-row' + (special ? ' group-member-row-special' : '') + '">' +
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
       '<div class="group-member-name">' +
+      '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
       (leader && !isLeader && !special
-        ? '<button type="button" class="group-member-name-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Нажми, чтобы изменить кличку">' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</button>'
-        : '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>') +
-      '<small>' + esc(memberLabel) + '</small>' +
+        ? '<button type="button" class="group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Нажми, чтобы изменить кличку">' + esc(memberLabel) + '</button>'
+        : '<small>' + esc(memberLabel) + '</small>') +
       '</div>' +
-      (isLeader ? '<span class="group-member-role">Староста</span>' : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>') +
+      (isLeader ? '<span class="group-member-role">Староста</span>' : (leader && !special
+        ? '<button type="button" class="group-member-role student group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить кличку">' + esc(memberLabel) + '</button>'
+        : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>')) +
       (leader && !isLeader && !isCurrent ? '<label class="btn ghost group-member-avatar-upload">' + (member.groupAvatarPath ? 'Изменить фото' : 'Добавить фото') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-avatar-for="' + esc(member.id) + '" hidden></label>' +
         (member.groupAvatarPath ? '<button type="button" class="btn ghost group-member-avatar-remove" data-action="remove-member-avatar" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '">Убрать фото</button>' : '') : '') +
       (leader && !isLeader && !isCurrent ? '<button type="button" class="btn ghost group-member-remove" data-action="remove-group-member" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" aria-label="Удалить ' + esc(name) + ' из группы">Удалить</button>' : '') +
