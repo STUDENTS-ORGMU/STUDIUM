@@ -2438,3 +2438,11 @@
 .group-member-name-trigger:hover{color:var(--theme-accent);text-decoration:underline;text-underline-offset:3px}
 .group-member-name-trigger:focus-visible{outline:2px solid var(--theme-accent);outline-offset:4px}
 .group-member-name-trigger .group-you-label{font-size:10px}
+
+
+/* The student role label, not the student's name, opens nickname editing. */
+.group-member-label-trigger{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;line-height:1.4;text-align:left;cursor:pointer;border-radius:4px}
+.group-member-label-trigger:hover{color:var(--theme-accent);text-decoration:underline;text-underline-offset:3px}
+.group-member-label-trigger:focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
+.group-member-role.group-member-label-trigger{padding:6px 10px;border-radius:999px;background:var(--soft);font-size:11px;font-weight:700}
+.group-member-role.group-member-label-trigger:hover{background:var(--soft);text-decoration:underline}
