@@ -2444,16 +2444,18 @@ function renderManage() {
     const isCurrent = member.id === state.user.uid;
     const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
     const nickname = String(member.nickname || '').trim();
-    const memberLabel = special ? 'Бегущий по болоту' : (isLeader ? 'Староста' : (nickname || 'Студент'));
+    const memberLabel = special ? 'Бегущий по болоту' : (nickname || (isLeader ? 'Староста' : 'Студент'));
     return '<article class="group-member-row' + (special ? ' group-member-row-special' : '') + '">' +
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
       '<div class="group-member-name">' +
       '<strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
       (leader && !isLeader && !special ? '' : '<small>' + esc(memberLabel) + '</small>') +
       '</div>' +
-      (isLeader ? '<span class="group-member-role">Староста</span>' : (leader && !special
-        ? '<button type="button" class="group-member-role student group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить кличку">' + esc(memberLabel) + '</button>'
-        : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>')) +
+      (isLeader
+        ? '<span class="group-member-role">Староста</span>' + (isCurrent ? '<button type="button" class="group-member-label-trigger group-member-subtitle-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить свою подпись">' + esc(memberLabel) + '</button>' : '')
+        : (leader && !special
+          ? '<button type="button" class="group-member-role student group-member-label-trigger" data-action="edit-member-nickname" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" data-current-nickname="' + esc(nickname) + '" title="Изменить кличку">' + esc(memberLabel) + '</button>'
+          : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>')) +
       (leader && !isLeader && !isCurrent ? '<label class="btn ghost group-member-avatar-upload">' + (member.groupAvatarPath ? 'Изменить фото' : 'Добавить фото') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-avatar-for="' + esc(member.id) + '" hidden></label>' +
         (member.groupAvatarPath ? '<button type="button" class="btn ghost group-member-avatar-remove" data-action="remove-member-avatar" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '">Убрать фото</button>' : '') : '') +
       (leader && !isLeader && !isCurrent ? '<button type="button" class="btn ghost group-member-remove" data-action="remove-group-member" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" aria-label="Удалить ' + esc(name) + ' из группы">Удалить</button>' : '') +
@@ -2484,7 +2486,7 @@ function renderManage() {
 
 
 function openMemberNicknameDialog(userId, memberName, currentNickname = '') {
-  if (state.role !== 'leader' || !userId || userId === state.user.uid) return;
+  if (state.role !== 'leader' || !userId) return;
   document.querySelector('[data-member-nickname-overlay]')?.remove();
   document.body.insertAdjacentHTML('beforeend',
     '<div class="member-nickname-overlay" data-member-nickname-overlay>' +
@@ -2520,7 +2522,7 @@ function openMemberNicknameDialog(userId, memberName, currentNickname = '') {
 async function saveGroupMemberNickname(form) {
   if (state.role !== 'leader') return notify('Изменять клички может только староста.', 'error');
   const userId = form.dataset.userId;
-  if (!userId || userId === state.user.uid) return;
+  if (!userId) return;
   const nickname = String(new FormData(form).get('nickname') || '').trim().replace(/\\s+/g, ' ');
   if (nickname.length > 32) return notify('Кличка должна быть не длиннее 32 символов.', 'error');
   setBusy(true);
