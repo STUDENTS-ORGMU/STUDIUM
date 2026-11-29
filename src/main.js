@@ -2443,12 +2443,15 @@ function renderManage() {
     const isLeader = member.role === 'leader';
     const isCurrent = member.id === state.user.uid;
     const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0] || '').join('').toUpperCase();
-    const memberLabel = special ? 'Бегущий по болоту' : (isLeader ? 'Староста' : 'Студент');
+    const nickname = String(member.nickname || '').trim();
+    const memberLabel = special ? 'Бегущий по болоту' : (isLeader ? 'Староста' : (nickname || 'Студент'));
     return '<article class="group-member-row' + (special ? ' group-member-row-special' : '') + '">' +
       (member.avatarPath ? '<img class="group-member-avatar group-member-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(member.avatarPath).data.publicUrl) + '" alt="Аватар ' + esc(name) + '">' : '<span class="group-member-avatar">' + esc(initials || 'У') + '</span>') +
       '<div class="group-member-name"><strong>' + esc(name) + (isCurrent ? ' <span class="group-you-label">Это вы</span>' : '') + '</strong>' +
-      '<small>' + memberLabel + '</small></div>' +
-      (isLeader ? '<span class="group-member-role">Староста</span>' : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + memberLabel + '</span>') +
+      '<small>' + esc(memberLabel) + '</small>' +
+      (leader && !isLeader && !special ? '<form class="group-member-nickname-form" data-member-nickname-form data-user-id="' + esc(member.id) + '"><input name="nickname" type="text" maxlength="32" value="' + esc(nickname) + '" placeholder="Написать кличку" aria-label="Кличка для ' + esc(name) + '"><button type="submit" class="btn ghost">Сохранить</button></form>' : '') +
+      '</div>' +
+      (isLeader ? '<span class="group-member-role">Староста</span>' : '<span class="group-member-role student' + (special ? ' swamp-runner' : '') + '">' + esc(memberLabel) + '</span>') +
       (leader && !isLeader && !isCurrent ? '<label class="btn ghost group-member-avatar-upload">' + (member.groupAvatarPath ? 'Изменить фото' : 'Добавить фото') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-avatar-for="' + esc(member.id) + '" hidden></label>' +
         (member.groupAvatarPath ? '<button type="button" class="btn ghost group-member-avatar-remove" data-action="remove-member-avatar" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '">Убрать фото</button>' : '') : '') +
       (leader && !isLeader && !isCurrent ? '<button type="button" class="btn ghost group-member-remove" data-action="remove-group-member" data-user-id="' + esc(member.id) + '" data-user-name="' + esc(name) + '" aria-label="Удалить ' + esc(name) + ' из группы">Удалить</button>' : '') +
@@ -2477,6 +2480,27 @@ function renderManage() {
       '<section class="panel group-cycle-panel"><h2>Учебный цикл</h2><p class="muted">Укажи понедельник, с которого начинается первая учебная неделя.</p><form id="cycle-form" class="form"><label>Начало первой учебной недели<input name="studyCycleStart" type="date" value="' + esc(state.group.studyCycleStart || '') + '" required></label><button class="btn secondary">Сохранить учебный цикл</button></form></section>' : '');
 }
 
+
+async function saveGroupMemberNickname(form) {
+  if (state.role !== 'leader') return notify('Изменять клички может только староста.', 'error');
+  const userId = form.dataset.userId;
+  if (!userId || userId === state.user.uid) return;
+  const nickname = String(new FormData(form).get('nickname') || '').trim().replace(/\\s+/g, ' ');
+  if (nickname.length > 32) return notify('Кличка должна быть не длиннее 32 символов.', 'error');
+  setBusy(true);
+  try {
+    await updateDoc(doc(db, 'groups', state.group.id, 'members', userId), { nickname });
+    state.groupMembers = state.groupMembers.map(member => member.id === userId ? { ...member, nickname } : member);
+    state.collectionCache.delete('members');
+    renderWorkspace();
+    notify(nickname ? 'Кличка участника сохранена.' : 'Кличка удалена. Снова отображается «Студент».', 'success');
+  } catch (error) {
+    console.error('Failed to save group member nickname', error);
+    notify(error.message || 'Не удалось сохранить кличку. Проверьте права доступа группы.', 'error');
+  } finally {
+    setBusy(false);
+  }
+}
 
 async function removeGroupMember(userId, memberName) {
   if (state.role !== 'leader' || !userId || userId === state.user.uid) return;
@@ -3496,6 +3520,7 @@ function bindEvents() {
     if (form.id === 'lesson-form') return submitLesson(form);
     if (form.id === 'cycle-form') return saveCycle(form);
     if (form.id === 'group-academic-form') return saveGroupAcademicInfo(form);
+    if (form.matches('[data-member-nickname-form]')) return saveGroupMemberNickname(form);
     if (form.id === 'material-upload-form') return uploadGroupMaterial(form);
     if (form.id === 'material-link-form') return addGroupMaterialLink(form);
     if (form.id === 'makeup-form') return submitMakeup(form);
