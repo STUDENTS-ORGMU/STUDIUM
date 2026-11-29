@@ -2385,3 +2385,12 @@
 .password-toggle:hover,.password-toggle.is-visible{background:var(--soft);color:var(--ink)}
 .password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .password-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+
+
+/* Sequential multi-file picker in homework editor */
+.task-edit-upload{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.task-edit-upload input[type="file"]{cursor:pointer}
+.task-edit-upload .task-edit-upload-title{display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:750;cursor:pointer;transition:background .18s,border-color .18s}
+.task-edit-upload:hover .task-edit-upload-title{border-color:var(--accent);background:var(--paper)}
+.task-edit-upload input[type="file"]{padding:9px;border-style:dashed}
+.task-edit-upload small{max-width:560px;line-height:1.5}
