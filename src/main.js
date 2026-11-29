@@ -932,7 +932,7 @@ function renderInbox() {
           '<button type="button" class="reaction-add' + (pickerOpen ? ' active' : '') + '" data-reaction-picker="' + esc(item.id) + '" aria-label="Добавить реакцию">＋</button>' +
           picker + '</div>' +
           (reactionNames ? '<div class="reaction-who-list"><span class="reaction-who-title">Кто поставил реакции</span>' + reactionNames + '</div>' : '') +
-          (state.role === 'leader' ? '<div class="announcement-read-status"><button type="button" class="reaction-who-title" data-readers-toggle="' + esc(item.event_id) + '">Прочитали ' + readRows.length + ' из ' + receiptRows.length + ' · ' + (readersOpen ? 'Скрыть' : 'Кто именно?') + '</button>' + readers + '</div>' : '');
+          (state.role === 'leader' ? '<div class="announcement-read-status"><button type="button" class="announcement-read-toggle" data-readers-toggle="' + esc(item.event_id) + '">Прочитали ' + readRows.length + ' из ' + receiptRows.length + ' · ' + (readersOpen ? 'Скрыть' : 'Кто именно?') + '</button>' + readers + '</div>' : '');
       })() : '') +
       '</div>' +
       (!item.read_at ? '<button type="button" class="inbox-read-button" data-notification-read="' + esc(item.id) + '">Прочитано</button>' : '<span class="inbox-read-label">Прочитано</span>') +
@@ -1001,6 +1001,11 @@ async function markAllNotificationsRead() {
     .eq('group_id', state.group.id).eq('user_id', state.user.uid).is('read_at', null);
   if (error) return notify(error.message || 'Не удалось обновить уведомления.', 'error');
   state.notifications.forEach(item => { if (!item.read_at) item.read_at = readAt; });
+  if (state.role === 'leader') {
+    state.announcementReadReceipts.forEach(receipt => {
+      if (receipt.user_id === state.user.uid && !receipt.read_at) receipt.read_at = readAt;
+    });
+  }
   renderWorkspace();
 }
 
