@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <rect width="128" height="128" rx="28" fill="#fff"/>
-  <path d="m64 9 4 8-4 8-4-8 4-8Z" fill="#111"/>
-  <path d="M25 58c0-22 17-39 39-39s39 17 39 39" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>
-  <text x="64" y="78" text-anchor="middle" font-family="Georgia,serif" font-size="60" font-style="italic" fill="#111">S</text>
-  <path d="M17 91c16-6 31-4 47 9 16-13 31-15 47-9l-4 11c-15-5-28-3-43 10-15-13-28-15-43-10l-4-11Z" fill="#111"/>
-  <path d="M64 100v12" stroke="#fff" stroke-width="2"/>
+  <path d="M25 22h82L94 40H50c-10 0-16 6-16 15s6 15 16 15h29c25 0 40 13 40 32s-15 28-39 28H20l14-18h46c12 0 18-4 18-13s-6-14-18-14H50c-25 0-39-13-39-33 0-18 6-30 14-30Z" fill="#111"/>
+  <path d="M42 43h47L81 55H51c-5 0-8 3-8 7s3 7 8 7h18v12H50c-14 0-22-8-22-20s6-18 14-18Z" fill="#fff"/>
+  <path d="M76 78h17v27l-8.5-6-8.5 6V78Z" fill="#fff"/>
 </svg>
