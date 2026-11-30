@@ -1022,8 +1022,10 @@ async function submitAnnouncement(form) {
     });
     if (error) throw error;
     const { data, error: loadError } = await supabase.from('notifications')
-      .select('id,type,title,body,metadata,created_at,read_at,actor_id')
-      .eq('group_id', state.group.id).order('created_at', { ascending: false }).limit(100);
+      .select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
+      .eq('group_id', state.group.id)
+      .eq('user_id', state.user.uid)
+      .order('created_at', { ascending: false }).limit(100);
     if (loadError) throw loadError;
     state.notifications = data || [];
     notify('Объявление отправлено всей группе.', 'success');
