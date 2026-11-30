@@ -3418,3 +3418,82 @@ html .student-attendance-page .attendance-choice{
     display: none !important;
   }
 }
+
+
+/* STUDIUM overview: time-aware illustrated hero and compact quick actions */
+.overview-welcome{
+  display:block;
+  position:relative;
+  isolation:isolate;
+  min-height:242px;
+  padding:34px 36px;
+  overflow:hidden;
+  color:#f4f6f7;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:22px;
+  background:linear-gradient(112deg,#202a32 0%,#26323a 58%,#202a32 100%);
+  box-shadow:0 12px 34px #10182012;
+}
+.overview-welcome.time-morning{background:linear-gradient(112deg,#202a32 0%,#34463f 62%,#263a3b 100%)}
+.overview-welcome.time-day{background:linear-gradient(112deg,#202a32 0%,#344b55 58%,#405e5a 100%)}
+.overview-welcome.time-evening{background:linear-gradient(112deg,#202631 0%,#443542 58%,#69483f 100%)}
+.overview-welcome.time-night{background:linear-gradient(112deg,#171e29 0%,#202b39 62%,#202a35 100%)}
+.overview-welcome .eyebrow{color:#aeb8bf;margin:0 0 15px;letter-spacing:.2em}
+.overview-welcome-copy{position:relative;z-index:2;max-width:62%;min-width:0}
+.overview-welcome h1{color:#f4f6f7;font:800 clamp(32px,4.2vw,48px) Onest,sans-serif;letter-spacing:-.055em;line-height:1.12;margin:0 0 9px}
+.overview-welcome .welcome-note{margin:8px 0 0;color:#bdc6cb;font-size:13px;letter-spacing:.01em}
+.overview-welcome>.btn.welcome-open-tasks{position:absolute;z-index:3;right:30px;top:30px;padding:14px 20px;white-space:nowrap}
+.welcome-landscape{position:absolute;z-index:0;right:105px;bottom:0;width:54%;height:100%;pointer-events:none;opacity:.98}
+.welcome-scene-svg{display:block;width:100%;height:100%;overflow:visible}
+.scene-clouds{fill:#d7e0df;opacity:.62}
+.scene-sun{fill:#f5d477;filter:drop-shadow(0 0 16px #f4d17a88)}
+.scene-moon{display:none;fill:#d6d7ce;filter:drop-shadow(0 0 16px #dce5ed55)}
+.scene-hill-back{fill:#627d68;opacity:.72}
+.scene-hill-front{fill:#344c43}
+.scene-building{fill:#18232a}
+.scene-building path:nth-child(n+3){fill:#e9d8a8;opacity:.95}
+.scene-stars{display:none;fill:#e8e6d8;stroke:#e8e6d8;stroke-width:1.5;stroke-linecap:round}
+.time-morning .scene-sun{fill:#ffd98a;filter:drop-shadow(0 0 25px #ffcf7caa)}
+.time-morning .scene-clouds{fill:#d8d9d3;opacity:.7}
+.time-morning .scene-hill-back{fill:#829b75}
+.time-morning .scene-hill-front{fill:#405b4a}
+.time-day .scene-sun{fill:#ffdf80;filter:drop-shadow(0 0 35px #ffe38cdd)}
+.time-day .scene-clouds{fill:#f0f3f1;opacity:.9}
+.time-day .scene-hill-back{fill:#9ebc83}
+.time-day .scene-hill-front{fill:#4c7659}
+.time-evening .scene-sun{fill:#ff9b55;filter:drop-shadow(0 0 35px #ff8a58cc);transform:translateY(40px)}
+.time-evening .scene-clouds{fill:#d58d88;opacity:.68}
+.time-evening .scene-hill-back{fill:#87636a}
+.time-evening .scene-hill-front{fill:#493d50}
+.time-evening .scene-building path:nth-child(n+3){fill:#ffd08b}
+.time-night .scene-sun,.time-night .scene-clouds{display:none}
+.time-night .scene-moon,.time-night .scene-stars{display:block}
+.time-night .scene-hill-back{fill:#344b53}
+.time-night .scene-hill-front{fill:#202f3b}
+.time-night .scene-building path:nth-child(n+3){fill:#e4d7a9}
+.welcome-quick-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:18px}
+.welcome-quick-button{
+  display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:8px 13px;
+  border:1px solid rgba(255,255,255,.08);border-radius:999px;
+  color:#e7ecee;background:rgba(255,255,255,.07);
+  font:500 12px Onest,sans-serif;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.welcome-quick-button:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+.welcome-quick-button strong{font-weight:700;color:#fff}
+.welcome-quick-icon{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.09);font-size:14px}
+@media(max-width:760px){
+  .overview-welcome{min-height:300px;padding:24px 21px 20px;border-radius:18px}
+  .overview-welcome-copy{max-width:100%}
+  .overview-welcome h1{max-width:100%;font-size:clamp(28px,7.8vw,38px);overflow-wrap:anywhere}
+  .overview-welcome .welcome-note{font-size:12px}
+  .welcome-quick-actions{position:relative;z-index:2;gap:7px;margin-top:14px}
+  .welcome-quick-button{min-height:35px;padding:7px 10px;font-size:11px}
+  .welcome-landscape{right:0;width:78%;height:58%;opacity:.65}
+  .overview-welcome>.btn.welcome-open-tasks{left:21px;right:auto;top:auto;bottom:19px;padding:11px 15px;font-size:11px}
+}
+@media(max-width:390px){
+  .overview-welcome{min-height:325px}
+  .welcome-quick-actions{align-items:flex-start;flex-direction:column}
+  .welcome-landscape{width:88%;height:53%}
+}
