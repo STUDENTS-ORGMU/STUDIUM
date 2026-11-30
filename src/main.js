@@ -25,7 +25,7 @@ const esc = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({
 const dateText = value => {
   if (!value) return 'Без срока';
   const date = typeof value?.toDate === 'function' ? value.toDate() : new Date(value + (String(value).length === 10 ? 'T12:00:00' : ''));
-  return Number.isNaN(date.getTime()) ? 'Без срока' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(date.getTime()) ? 'Без срока' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 };
 const mondayOf = value => {
   const d = new Date(value);
@@ -1246,7 +1246,7 @@ function renderDeadlines() {
   );
   const selectedDateLabel = state.selectedDeadlineDate
     ? new Date(state.selectedDeadlineDate + 'T12:00:00').toLocaleDateString('ru-RU', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        weekday: 'long', day: 'numeric', month: 'long'
       })
     : 'Выбери день';
   const selectedCompleted = selectedTasks.filter(task => state.progress.get(task.id) === true).length;
