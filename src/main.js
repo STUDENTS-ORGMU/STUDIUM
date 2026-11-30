@@ -1213,27 +1213,28 @@ function renderDeadlines() {
     .flatMap(([, items]) => items);
   const monthCompleted = monthTasks.filter(task => state.progress.get(task.id) === true).length;
 
+  // Render leading/trailing dates from adjacent months so every month view is a complete six-row calendar.
   const cells = [];
-  for (let index = 0; index < leadingDays; index++) {
-    cells.push('<div class="deadline-calendar-blank" aria-hidden="true"></div>');
-  }
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const date = [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+  const totalCells = 42;
+  const firstVisible = new Date(year, month - 1, 1 - leadingDays, 12);
+  for (let index = 0; index < totalCells; index++) {
+    const cellDate = new Date(firstVisible);
+    cellDate.setDate(firstVisible.getDate() + index);
+    const date = [cellDate.getFullYear(), String(cellDate.getMonth() + 1).padStart(2, '0'), String(cellDate.getDate()).padStart(2, '0')].join('-');
+    const inCurrentMonth = cellDate.getMonth() === month - 1;
     const dayTasks = tasksByDate.get(date) || [];
     const completed = dayTasks.filter(task => state.progress.get(task.id) === true).length;
     const allDone = dayTasks.length > 0 && completed === dayTasks.length;
     const selected = date === state.selectedDeadlineDate;
     const isToday = date === today();
     const statusClass = dayTasks.length ? (allDone ? ' has-deadlines all-complete' : ' has-deadlines has-pending') : '';
-    const selectedClass = selected ? ' selected' : '';
-    const todayClass = isToday ? ' today' : '';
-    const countLabel = dayTasks.length ? '<small>' + completed + '/' + dayTasks.length + '</small>' : '';
     const ariaLabel = dateText(date) + (dayTasks.length ? ', выполнено ' + completed + ' из ' + dayTasks.length : ', нет заданий');
     cells.push(
-      '<button type="button" class="deadline-calendar-day' + statusClass + selectedClass + todayClass +
+      '<button type="button" class="deadline-calendar-day' + statusClass + (selected ? ' selected' : '') +
+      (isToday ? ' today' : '') + (!inCurrentMonth ? ' outside-month' : '') +
       '" data-deadline-date="' + date + '" aria-pressed="' + selected + '" aria-label="' + esc(ariaLabel) + '">' +
-      '<span class="deadline-day-number">' + day + '</span>' + countLabel +
+      '<span class="deadline-day-number">' + cellDate.getDate() + '</span>' +
+      (dayTasks.length ? '<small>' + dayTasks.length + ' ' + (dayTasks.length === 1 ? 'дедлайн' : 'дедлайна') + '</small>' : '') +
       (dayTasks.length && allDone ? '<span class="deadline-day-check" aria-hidden="true">✓</span>' : '') +
       '</button>'
     );
@@ -1252,36 +1253,38 @@ function renderDeadlines() {
   const selectedSummary = selectedTasks.length
     ? '<span class="deadline-day-progress' + (selectedCompleted === selectedTasks.length ? ' complete' : '') + '">' +
       selectedCompleted + ' из ' + selectedTasks.length + ' выполнено</span>'
-    : '';
+    : '<span class="deadline-day-progress muted">Нет заданий</span>';
   const selectedContent = selectedTasks.length
     ? (selectedCompleted === selectedTasks.length
         ? '<div class="deadline-complete-banner">✓ Все домашние задания на этот день выполнены</div>'
         : '<div class="deadline-pending-banner">Осталось выполнить: ' + (selectedTasks.length - selectedCompleted) + '</div>') +
       taskCards(selectedTasks)
-    : empty('На этот день дедлайнов нет', 'Выбери другую дату в календаре или добавь ДЗ к паре в расписании.');
+    : empty('На этот день дедлайнов нет', 'Выбери дату с отметкой в календаре или добавь ДЗ к паре в расписании.');
 
-  return heading('УЧЕБНЫЙ ПРОЦЕСС', 'Календарь дедлайнов', 'Домашние задания и твой прогресс по каждому дню.') +
-    '<section class="deadline-calendar-panel">' +
-      '<div class="deadline-calendar-header">' +
-        '<div><p class="eyebrow">КАЛЕНДАРЬ ДЕДЛАЙНОВ</p><h2>' + esc(monthLabel) + '</h2></div>' +
-        '<div class="deadline-calendar-controls">' +
-          '<button type="button" class="btn ghost" data-action="deadline-today">Сегодня</button>' +
-          '<button type="button" class="deadline-month-arrow" data-action="deadline-month" data-offset="-1" aria-label="Предыдущий месяц">←</button>' +
-          '<button type="button" class="deadline-month-arrow" data-action="deadline-month" data-offset="1" aria-label="Следующий месяц">→</button>' +
+  return heading('УЧЕБНЫЙ ПРОЦЕСС', 'Календарь дедлайнов', 'Все сроки сдачи домашних заданий по месяцам.') +
+    '<section class="deadline-workspace">' +
+      '<div class="deadline-calendar-panel">' +
+        '<div class="deadline-calendar-header">' +
+          '<div><p class="eyebrow">КАЛЕНДАРЬ ДЕДЛАЙНОВ</p><h2>' + esc(monthLabel) + '</h2></div>' +
+          '<div class="deadline-calendar-controls">' +
+            '<button type="button" class="btn ghost" data-action="deadline-today">Сегодня</button>' +
+            '<button type="button" class="deadline-month-arrow" data-action="deadline-month" data-offset="-1" aria-label="Предыдущий месяц">←</button>' +
+            '<button type="button" class="deadline-month-arrow" data-action="deadline-month" data-offset="1" aria-label="Следующий месяц">→</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="deadline-month-progress"><span>Выполнено в этом месяце</span><strong>' + monthCompleted + ' / ' + monthTasks.length + '</strong></div>' +
+        '<div class="deadline-calendar-grid deadline-weekdays">' + weekdayLabels.map(label => '<span>' + label + '</span>').join('') + '</div>' +
+        '<div class="deadline-calendar-grid deadline-days">' + cells.join('') + '</div>' +
+        '<div class="deadline-calendar-legend">' +
+          '<span><i class="legend-dot complete"></i>Всё выполнено</span>' +
+          '<span><i class="legend-dot pending"></i>Есть невыполненные</span>' +
+          '<span><i class="legend-dot no-deadlines"></i>Нет ДЗ</span>' +
         '</div>' +
       '</div>' +
-      '<div class="deadline-month-progress"><span>Выполнено в этом месяце</span><strong>' + monthCompleted + ' / ' + monthTasks.length + '</strong></div>' +
-      '<div class="deadline-calendar-grid deadline-weekdays">' + weekdayLabels.map(label => '<span>' + label + '</span>').join('') + '</div>' +
-      '<div class="deadline-calendar-grid deadline-days">' + cells.join('') + '</div>' +
-      '<div class="deadline-calendar-legend">' +
-        '<span><i class="legend-dot complete"></i>Всё выполнено</span>' +
-        '<span><i class="legend-dot pending"></i>Есть невыполненные</span>' +
-        '<span><i class="legend-dot no-deadlines"></i>Нет ДЗ</span>' +
-      '</div>' +
-    '</section>' +
-    '<section class="deadline-selected-section">' +
-      '<div class="deadline-selected-heading"><div><p class="eyebrow">ВЫБРАННЫЙ ДЕНЬ</p><h2>' + esc(selectedDateLabel) + '</h2></div>' + selectedSummary + '</div>' +
-      selectedContent +
+      '<aside class="deadline-detail-panel">' +
+        '<div class="deadline-detail-header"><div><p class="eyebrow">ЗАДАНИЯ НА ДЕНЬ</p><h2>' + esc(selectedDateLabel) + '</h2></div>' + selectedSummary + '</div>' +
+        '<div class="deadline-detail-content">' + selectedContent + '</div>' +
+      '</aside>' +
     '</section>';
 }
 
