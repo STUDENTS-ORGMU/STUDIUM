@@ -2768,3 +2768,36 @@ html[data-theme-mode="dark"] .content>.student-attendance-page .attendance-choic
 html[data-theme-mode="dark"] .content>.student-attendance-page .attendance-choice.active.miss:hover{
   background:#ead5d2 !important;
 }
+
+
+/* Student-submitted attendance suggestions: muted solid colors in every theme.
+   Keep them visually distinct from the leader's brighter confirmed marks. */
+html .attendance-register .attendance-mark.mark-present.suggested,
+:root[data-theme] .attendance-register .attendance-mark.mark-present.suggested{
+  background:#344638 !important;
+  border:1.5px solid #829b83 !important;
+  border-style:solid !important;
+  color:#edf4e9 !important;
+  box-shadow:inset 0 1px 0 #ffffff0d !important;
+}
+html .attendance-register .attendance-mark.mark-absent.suggested,
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.suggested{
+  background:#493534 !important;
+  border:1.5px solid #a87973 !important;
+  border-style:solid !important;
+  color:#f7e9e7 !important;
+  box-shadow:inset 0 1px 0 #ffffff0d !important;
+}
+html .attendance-register .attendance-mark.mark-excused.suggested,
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.suggested{
+  background:#304252 !important;
+  border:1.5px solid #7898b4 !important;
+  border-style:solid !important;
+  color:#e8f1f8 !important;
+  box-shadow:inset 0 1px 0 #ffffff0d !important;
+}
+html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-present.suggested,
+html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-absent.suggested,
+html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-excused.suggested{
+  color:#edf4e9 !important;
+}
