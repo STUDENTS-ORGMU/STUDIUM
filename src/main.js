@@ -3768,6 +3768,9 @@ function start() {
   if (!start.clockRefresh) {
     start.clockRefresh = setInterval(() => {
       if (!state.user || !state.group) return;
+      // Never replace the schedule DOM while a homework form is open:
+      // doing so discards text the user has typed but not submitted yet.
+      if ((state.tab === 'schedule' || state.tab === 'tasks') && root.querySelector('#task-form')) return;
       const minuteKey = Math.floor(Date.now() / 60000);
       if (state.lastClockMinute === minuteKey) return;
       state.lastClockMinute = minuteKey;
