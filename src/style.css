@@ -3225,3 +3225,67 @@ html .student-attendance-page .attendance-choice{
     padding: 15px;
   }
 }
+
+
+/* Deadline details: smaller typography and no nested scrolling on desktop */
+@media (min-width: 901px) {
+  .deadline-detail-panel {
+    max-height: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .deadline-detail-header {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+
+  .deadline-detail-header h2 {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+
+  .deadline-detail-content .deadline-complete-banner,
+  .deadline-detail-content .deadline-pending-banner {
+    margin-bottom: 9px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .deadline-detail-content .task-list {
+    gap: 8px;
+  }
+
+  .deadline-detail-content .task-card {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .deadline-detail-content .task-copy h3 {
+    font-size: 14px;
+    line-height: 1.35;
+    margin: 3px 0 7px;
+  }
+
+  .deadline-detail-content .task-copy p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 6px 0;
+  }
+
+  .deadline-detail-content .task-copy .meta {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .deadline-detail-content .task-attachments {
+    gap: 6px;
+    margin-top: 7px;
+  }
+
+  .deadline-detail-content .task-card-actions {
+    gap: 7px;
+    padding-top: 9px;
+  }
+}
