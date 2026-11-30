@@ -3330,15 +3330,15 @@ html .student-attendance-page .attendance-choice{
 /* Use the supplied full STUDIUM diary wordmark in the app header */
 .brand-wordmark-image {
   display: block;
-  width: 156px;
+  width: 184px;
   height: auto;
-  max-height: 34px;
+  max-height: 54px;
   object-fit: contain;
   object-position: left center;
 }
 .sidebar-brand-row .brand-wordmark { gap: 0; }
 .mobile-head .brand-wordmark { gap: 0; }
-.mobile-head .brand-wordmark-image { width: 132px; max-height: 30px; }
+.mobile-head .brand-wordmark-image { width: 160px; max-height: 46px; }
 @media (min-width: 681px) {
   .sidebar-brand-row .brand-wordmark-image { width: 156px; }
 }
