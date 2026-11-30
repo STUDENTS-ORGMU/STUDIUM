@@ -1,5 +1,5 @@
-const CACHE_NAME = 'studium-shell-v1';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './studium-mark.svg'];
+const CACHE_NAME = 'studium-shell-v2';
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './studium-app-icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES)));
