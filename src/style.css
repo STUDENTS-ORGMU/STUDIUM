@@ -2801,3 +2801,36 @@ html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-absent.s
 html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-excused.suggested{
   color:#edf4e9 !important;
 }
+
+
+/* Prevent student attendance controls from protruding beyond rounded cards. */
+html .content>.student-attendance-page .student-attendance-lesson,
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson{
+  box-sizing:border-box;
+  min-width:0;
+  overflow:hidden;
+  border-radius:16px;
+}
+html .content>.student-attendance-page .attendance-subpart.is-split,
+:root[data-theme] .content>.student-attendance-page .attendance-subpart.is-split{
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  border-radius:12px;
+}
+html .content>.student-attendance-page .student-attendance-lesson-actions,
+:root[data-theme] .content>.student-attendance-page .student-attendance-lesson-actions{
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  border-radius:11px;
+}
+html .content>.student-attendance-page .attendance-choice,
+:root[data-theme] .content>.student-attendance-page .attendance-choice{
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  border-radius:10px;
+}
