@@ -5,8 +5,8 @@
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f7f7f5",
-  "theme_color": "#111111",
+  "theme_color": "#111914",
   "icons": [
-    { "src": "./studium-mark.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "./studium-app-icon.svg?v=1", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
