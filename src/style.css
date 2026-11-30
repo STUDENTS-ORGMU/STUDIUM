@@ -3351,3 +3351,50 @@ html .student-attendance-page .attendance-choice{
 :root[data-theme-mode="dark"] .auth-brand-image,
 :root[data-theme-mode="dark"] .brand-wordmark-image,
 :root[data-theme-mode="dark"] .boot img{filter:invert(1)}
+
+
+/* Mobile navigation polish: fit the brand and support shortcut inside the drawer. */
+@media (max-width: 680px) {
+  .sidebar {
+    width: min(250px, calc(100vw - 56px));
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+  .sidebar-brand-row {
+    min-width: 0;
+    gap: 8px;
+    padding: 0 2px 24px 4px;
+  }
+  .sidebar-brand-row .brand-wordmark {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .sidebar-brand-row .brand-wordmark-image {
+    width: min(100%, 150px);
+    max-width: 100%;
+    max-height: 44px;
+  }
+  .sidebar-brand-row .support-trigger {
+    flex: 0 0 38px;
+    width: 38px;
+  }
+  .mobile-head {
+    position: sticky;
+    isolation: isolate;
+  }
+  .mobile-head .brand-wordmark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100% - 112px);
+  }
+  .mobile-head .brand-wordmark-image {
+    width: min(160px, 100%);
+    max-height: 42px;
+  }
+  .mobile-head .role {
+    display: none !important;
+  }
+}
