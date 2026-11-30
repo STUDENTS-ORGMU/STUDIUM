@@ -2992,3 +2992,153 @@ html .student-attendance-page .attendance-choice{
   .deadline-workspace .deadline-weekdays>span{font-size:9px}
   .deadline-detail-header{flex-direction:column}
 }
+
+
+/* Deadline calendar refinements: theme-aware neutral surface and readable day details */
+.deadline-workspace{
+  grid-template-columns:minmax(0,1.12fr) minmax(360px,1fr);
+  gap:18px;
+}
+.deadline-workspace .deadline-calendar-panel{
+  background:var(--paper);
+  border:1px solid var(--line);
+  box-shadow:0 8px 28px #17171708;
+  color:var(--ink);
+}
+.deadline-workspace .deadline-month-progress{
+  background:var(--bg);
+  border:1px solid var(--line);
+  color:var(--muted);
+}
+.deadline-workspace .deadline-month-progress strong,
+.deadline-workspace .deadline-calendar-header h2,
+.deadline-workspace .deadline-calendar-day .deadline-day-number{
+  color:var(--ink);
+}
+.deadline-workspace .deadline-weekdays>span{color:var(--muted)}
+.deadline-workspace .deadline-calendar-day{
+  background:var(--paper);
+  border-color:var(--line);
+  box-shadow:none;
+  color:var(--ink);
+}
+.deadline-workspace .deadline-calendar-day:hover{
+  background:var(--soft);
+  border-color:var(--theme-accent,var(--ink));
+}
+.deadline-workspace .deadline-calendar-day.has-deadlines{
+  background:var(--soft);
+  border-color:color-mix(in srgb,var(--theme-accent,var(--ink)) 24%,var(--line));
+}
+.deadline-workspace .deadline-calendar-day.has-deadlines>small{color:var(--theme-accent,var(--ink))}
+.deadline-workspace .deadline-calendar-day.all-complete{
+  background:#edf6ef;
+  border-color:#c8e2cd;
+}
+.deadline-workspace .deadline-calendar-day.all-complete>small{color:#367447}
+.deadline-workspace .deadline-calendar-day.selected{
+  outline:2px solid var(--theme-accent,var(--ink));
+  outline-offset:1px;
+  background:var(--paper);
+}
+.deadline-workspace .deadline-calendar-day.selected.all-complete{outline-color:#28764f}
+.deadline-workspace .deadline-calendar-day.today .deadline-day-number:after{background:var(--theme-accent,var(--ink))}
+.deadline-workspace .deadline-calendar-day.outside-month{opacity:.42}
+.deadline-detail-panel{
+  max-height:none;
+  overflow:visible;
+  background:var(--paper);
+  border-color:var(--line);
+  color:var(--ink);
+}
+.deadline-detail-header{border-color:var(--line)}
+.deadline-detail-header h2{color:var(--ink)}
+.deadline-detail-content .task-card{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:14px;
+  width:100%;
+  min-width:0;
+  padding:18px;
+  background:var(--paper);
+  border:1px solid var(--line);
+}
+.deadline-detail-content .task-card.done{background:var(--bg)}
+.deadline-detail-content .task-copy{
+  width:100%;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.deadline-detail-content .task-copy>small{
+  display:block;
+  color:var(--muted);
+  margin-bottom:5px;
+}
+.deadline-detail-content .task-copy h3{
+  color:var(--ink);
+  font-size:16px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  margin:5px 0 10px;
+}
+.deadline-detail-content .task-copy p{
+  color:var(--ink);
+  font-size:13px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+.deadline-detail-content .task-copy .meta{
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.5;
+}
+.deadline-detail-content .task-attachments{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+}
+.deadline-detail-content .task-card-actions{
+  width:100%;
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:9px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.deadline-detail-content .task-card-actions .check{margin-right:auto;color:var(--ink)}
+.deadline-detail-content .task-card-actions .btn,
+.deadline-detail-content .task-card-actions .task-delete-button{white-space:normal}
+.deadline-detail-content .task-card.done .task-copy{
+  opacity:1;
+}
+.deadline-detail-content .task-card.done .task-copy>small,
+.deadline-detail-content .task-card.done .task-copy h3,
+.deadline-detail-content .task-card.done .task-copy p,
+.deadline-detail-content .task-card.done .task-copy .meta{
+  text-decoration:none;
+  color:var(--ink);
+}
+.deadline-detail-content .task-card.done .task-card-actions{opacity:1}
+.deadline-detail-content .task-edit-form,
+.deadline-detail-content .task-proposal-form{width:100%;min-width:0}
+.deadline-detail-content .task-edit-form textarea,
+.deadline-detail-content .task-proposal-form textarea{width:100%;min-height:130px;line-height:1.6}
+.deadline-detail-content .task-edit-form input,
+.deadline-detail-content .task-proposal-form input{width:100%;min-width:0}
+@media(max-width:900px){
+  .deadline-workspace{grid-template-columns:1fr}
+  .deadline-detail-panel{max-height:none;overflow:visible}
+}
+@media(max-width:760px){
+  .deadline-workspace .deadline-calendar-panel{background:var(--paper);border-color:var(--line)}
+  .deadline-detail-content .task-card{padding:15px}
+  .deadline-detail-content .task-card-actions{align-items:flex-start}
+  .deadline-detail-content .task-card-actions .check{width:100%;margin:0}
+}
