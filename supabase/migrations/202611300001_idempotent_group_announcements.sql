@@ -62,3 +62,6 @@ $$;
 
 revoke all on function public.create_group_announcement(text,text,text,uuid) from public, anon;
 grant execute on function public.create_group_announcement(text,text,text,uuid) to authenticated;
+
+-- Prevent older clients from calling the non-idempotent three-argument endpoint.
+revoke all on function public.create_group_announcement(text,text,text) from public, anon, authenticated;
