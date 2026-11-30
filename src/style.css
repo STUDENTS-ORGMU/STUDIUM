@@ -2652,3 +2652,43 @@ html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-excused.
   background:#3a6a4d;
   border-color:#8bb398;
 }
+
+
+/* Keep attendance status colors distinct in the light theme too.
+   These selectors intentionally outrank the generic theme-accent rules. */
+:root[data-theme] .attendance-register .attendance-mark.mark-present.active{
+  background:#315b43;
+  border-color:#6f9b7c;
+  color:#f2f7f3;
+  box-shadow:inset 0 1px 0 #ffffff12,0 2px 5px #00000018;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.active{
+  background:#8a4542;
+  border-color:#c77b75;
+  color:#fff7f6;
+  box-shadow:inset 0 1px 0 #ffffff12,0 2px 5px #00000018;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.active{
+  background:#365d7c;
+  border-color:#7da5c4;
+  color:#f4f8fc;
+  box-shadow:inset 0 1px 0 #ffffff12,0 2px 5px #00000018;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-present.suggested{
+  background:#e5eee7;
+  border:1.5px dashed #789681;
+  color:#294a36;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.suggested{
+  background:#f3e8e6;
+  border:1.5px dashed #bd817b;
+  color:#713c39;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.suggested{
+  background:#e7eef4;
+  border:1.5px dashed #829fb7;
+  color:#34536d;
+}
+:root[data-theme] .attendance-register .attendance-mark.mark-present.active:hover{background:#3a6a4d}
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.active:hover{background:#9a514d}
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.active:hover{background:#426d90}
