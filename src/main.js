@@ -1011,14 +1011,22 @@ async function markAllNotificationsRead() {
 }
 
 async function submitAnnouncement(form) {
-  if (state.role !== 'leader') return;
+  if (state.role !== 'leader' || form.dataset.submitting === 'true') return;
   const values = Object.fromEntries(new FormData(form));
+  // Keep the same request ID if the browser retries after a timeout.
+  // The database uses it to guarantee that one submit creates one broadcast.
+  const requestId = form.dataset.requestId || crypto.randomUUID();
+  form.dataset.requestId = requestId;
+  form.dataset.submitting = 'true';
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
   setBusy(true);
   try {
     const { error } = await supabase.rpc('create_group_announcement', {
       p_group_id: state.group.id,
       p_title: String(values.title || '').trim(),
-      p_body: String(values.body || '').trim()
+      p_body: String(values.body || '').trim(),
+      p_request_id: requestId
     });
     if (error) throw error;
     const { data, error: loadError } = await supabase.from('notifications')
@@ -1032,7 +1040,11 @@ async function submitAnnouncement(form) {
     renderWorkspace();
   } catch (error) {
     notify(error.message || 'Не удалось отправить объявление.', 'error');
-  } finally { setBusy(false); }
+  } finally {
+    form.dataset.submitting = 'false';
+    if (submitButton) submitButton.disabled = false;
+    setBusy(false);
+  }
 }
 
 function renderCurrentTab() {
