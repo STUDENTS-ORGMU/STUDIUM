@@ -3497,3 +3497,26 @@ html .student-attendance-page .attendance-choice{
   .welcome-quick-actions{align-items:flex-start;flex-direction:column}
   .welcome-landscape{width:88%;height:53%}
 }
+
+
+/* Generated cinematic landscape replaces the temporary flat SVG artwork */
+.overview-welcome{
+  background-image:
+    linear-gradient(90deg,rgba(18,27,37,.98) 0%,rgba(18,27,37,.9) 35%,rgba(18,27,37,.45) 66%,rgba(18,27,37,.22) 100%),
+    url('../studium-night.webp') !important;
+  background-size:cover !important;
+  background-position:center 34% !important;
+}
+.overview-welcome.time-morning{
+  background-image:linear-gradient(90deg,rgba(37,49,54,.96) 0%,rgba(37,49,54,.82) 38%,rgba(37,49,54,.3) 100%),url('../studium-night.webp') !important;
+}
+.overview-welcome.time-day{
+  background-image:linear-gradient(90deg,rgba(37,51,60,.96) 0%,rgba(37,51,60,.82) 38%,rgba(37,51,60,.3) 100%),url('../studium-night.webp') !important;
+}
+.overview-welcome.time-evening{
+  background-image:linear-gradient(90deg,rgba(43,35,43,.96) 0%,rgba(43,35,43,.82) 38%,rgba(43,35,43,.3) 100%),url('../studium-night.webp') !important;
+}
+.overview-welcome.time-night{
+  background-image:linear-gradient(90deg,rgba(18,27,37,.98) 0%,rgba(18,27,37,.9) 35%,rgba(18,27,37,.45) 66%,rgba(18,27,37,.22) 100%),url('../studium-night.webp') !important;
+}
+.welcome-landscape{display:none !important}
