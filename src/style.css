@@ -2834,3 +2834,39 @@ html .content>.student-attendance-page .attendance-choice,
   overflow:hidden;
   border-radius:10px;
 }
+
+
+/* Final clipping fix: apply regardless of the page wrapper or active theme. */
+html .student-attendance-page .student-attendance-lesson{
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  overflow:hidden !important;
+  border-radius:16px !important;
+}
+html .student-attendance-page .attendance-subparts{
+  min-width:0 !important;
+  overflow:hidden !important;
+  border-radius:12px !important;
+}
+html .student-attendance-page .attendance-subpart.is-split{
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  overflow:hidden !important;
+  clip-path:inset(0 round 12px) !important;
+  border-radius:12px !important;
+}
+html .student-attendance-page .student-attendance-lesson-actions{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+  min-width:0 !important;
+  overflow:hidden !important;
+  border-radius:10px !important;
+}
+html .student-attendance-page .attendance-choice{
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  overflow:hidden !important;
+  border-radius:10px !important;
+}
