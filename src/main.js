@@ -1637,7 +1637,7 @@ function renderScheduleDay(weekNumber, weekday, todayInfo, tomorrowInfo) {
   const badge = dateClass.includes('is-today') ? '<span class="day-badge today-badge">Сегодня</span>'
     : (dateClass.includes('is-tomorrow') ? '<span class="day-badge tomorrow-badge">Завтра</span>' : '');
   const scheduleDateLabel = nextScheduleDayDate(weekNumber, weekday, state.lessons);
-  return '<article class="schedule-day' + dateClass + '">' +
+  return '<article id="schedule-day-' + weekNumber + '-' + weekday + '" data-schedule-day="' + weekNumber + '-' + weekday + '" class="schedule-day' + dateClass + '">' +
     '<header class="schedule-day-header"><div class="schedule-day-heading"><strong>' + names[weekday] + '</strong>' +
     (scheduleDateLabel ? '<small class="schedule-day-date">' + esc(scheduleDateLabel) + '</small>' : '') +
     '</div>' + badge + '</header>' +
@@ -1666,8 +1666,8 @@ function renderSchedule() {
   const weekSummary = '<div class="schedule-summary">' +
     '<article><small>ТЕКУЩАЯ УЧЕБНАЯ НЕДЕЛЯ</small><strong>' + weekNames[currentWeek] + '</strong></article>' +
     '<article><small>СЛЕДУЮЩАЯ УЧЕБНАЯ НЕДЕЛЯ</small><strong>' + weekNames[nextWeek] + '</strong></article>' +
-    '<article class="date-highlight today-highlight"><small>СЕГОДНЯ</small><strong>' + esc(todayInfo.label) + '</strong></article>' +
-    '<article class="date-highlight tomorrow-highlight"><small>ЗАВТРА</small><strong>' + esc(tomorrowInfo.label) + '</strong></article>' +
+    '<article class="date-highlight today-highlight schedule-jump" role="button" tabindex="0" data-jump-schedule-day="' + todayInfo.weekNumber + '-' + todayInfo.weekday + '" aria-label="Перейти к расписанию на сегодня"><small>СЕГОДНЯ · НАЖМИ, ЧТОБЫ ПЕРЕЙТИ</small><strong>' + esc(todayInfo.label) + '</strong></article>' +
+    '<article class="date-highlight tomorrow-highlight schedule-jump" role="button" tabindex="0" data-jump-schedule-day="' + tomorrowInfo.weekNumber + '-' + tomorrowInfo.weekday + '" aria-label="Перейти к расписанию на завтра"><small>ЗАВТРА · НАЖМИ, ЧТОБЫ ПЕРЕЙТИ</small><strong>' + esc(tomorrowInfo.label) + '</strong></article>' +
     '</div>';
   const weeks = [1,2].map(week => '<section class="schedule-week"><div class="schedule-week-title"><p class="eyebrow">' + weekNames[week] + ' УЧЕБНАЯ НЕДЕЛЯ</p></div><div class="schedule-grid">' +
     [1,2,3,4,5,6].map(day => renderScheduleDay(week, day, todayInfo, tomorrowInfo)).join('') +
@@ -3334,7 +3334,7 @@ async function openHomeworkAttachment(file) {
 
 function bindEvents() {
   root.addEventListener('click', async event => {
-    const button = event.target.closest('button,[data-schedule-lesson]');
+    const button = event.target.closest('button,[data-schedule-lesson],[data-jump-schedule-day]');
     if (!button) return;
     if (button.hasAttribute('data-toggle-password')) {
       const input = button.parentElement?.querySelector('input');
@@ -3347,6 +3347,11 @@ function bindEvents() {
       return;
     }
     if (state.busy && !button.dataset.tab && button.dataset.action !== 'menu') return;
+    if (button.dataset.jumpScheduleDay) {
+      const target = root.querySelector('#schedule-day-' + button.dataset.jumpScheduleDay);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (button.dataset.mode) return renderAuth(button.dataset.mode);
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
