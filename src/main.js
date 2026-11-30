@@ -572,6 +572,29 @@ function refreshActiveTab() {
   content.innerHTML = renderCurrentTab();
 }
 
+function hasUnsavedFormDraft() {
+  const active = document.activeElement;
+  // Any focused editable field can contain input that a background redraw
+  // would otherwise destroy.
+  if (active && root.contains(active) &&
+      active.matches('input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select, [contenteditable="true"]')) {
+    return true;
+  }
+
+  // Keep changed values safe even if focus temporarily moves away, e.g. to
+  // attach a file after entering text.
+  return Array.from(root.querySelectorAll('form')).some(form =>
+    Array.from(form.elements).some(field => {
+      if (field.disabled) return false;
+      if (field.type === 'file') return Boolean(field.files && field.files.length);
+      if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked;
+      if (field.tagName === 'TEXTAREA' || field.tagName === 'INPUT') return field.type !== 'hidden' && field.value !== field.defaultValue;
+      if (field.tagName === 'SELECT') return Array.from(field.options).some(option => option.selected !== option.defaultSelected);
+      return false;
+    })
+  );
+}
+
 function renderWorkspace() {
   const specialMemberUserId = '5394ec65-4ea6-4e32-b08b-0f4471d0b8fd';
   const groupMemberCount = state.groupMembers.filter(member => member.id !== specialMemberUserId).length;
@@ -3768,9 +3791,8 @@ function start() {
   if (!start.clockRefresh) {
     start.clockRefresh = setInterval(() => {
       if (!state.user || !state.group) return;
-      // Never replace the schedule DOM while a homework form is open:
-      // doing so discards text the user has typed but not submitted yet.
-      if ((state.tab === 'schedule' || state.tab === 'tasks') && root.querySelector('#task-form')) return;
+      // Never redraw any section while the user is entering or has unsaved form data.
+      if (hasUnsavedFormDraft()) return;
       const minuteKey = Math.floor(Date.now() / 60000);
       if (state.lastClockMinute === minuteKey) return;
       state.lastClockMinute = minuteKey;
