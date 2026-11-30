@@ -2692,3 +2692,53 @@ html[data-theme-mode="dark"] .attendance-register .attendance-mark.mark-excused.
 :root[data-theme] .attendance-register .attendance-mark.mark-present.active:hover{background:#3a6a4d}
 :root[data-theme] .attendance-register .attendance-mark.mark-absent.active:hover{background:#9a514d}
 :root[data-theme] .attendance-register .attendance-mark.mark-excused.active:hover{background:#426d90}
+
+
+/* Attendance palette: leader's journal uses saturated colors;
+   students' self-reports use muted colors. Fixed values in every theme. */
+html .attendance-register .attendance-mark.mark-present.active,
+:root[data-theme] .attendance-register .attendance-mark.mark-present.active{
+  background:#218653 !important;
+  border-color:#38a86d !important;
+  color:#ffffff !important;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 5px #00000018 !important;
+}
+html .attendance-register .attendance-mark.mark-absent.active,
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.active{
+  background:#bd4141 !important;
+  border-color:#d75a56 !important;
+  color:#ffffff !important;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 5px #00000018 !important;
+}
+html .attendance-register .attendance-mark.mark-excused.active,
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.active{
+  background:#2878b8 !important;
+  border-color:#438fca !important;
+  color:#ffffff !important;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 5px #00000018 !important;
+}
+html .attendance-register .attendance-mark.mark-present.active:hover,
+:root[data-theme] .attendance-register .attendance-mark.mark-present.active:hover{background:#197346 !important}
+html .attendance-register .attendance-mark.mark-absent.active:hover,
+:root[data-theme] .attendance-register .attendance-mark.mark-absent.active:hover{background:#a93636 !important}
+html .attendance-register .attendance-mark.mark-excused.active:hover,
+:root[data-theme] .attendance-register .attendance-mark.mark-excused.active:hover{background:#20699f !important}
+
+html .content>.student-attendance-page .attendance-choice.active.attend,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.attend{
+  background:#dceade !important;
+  border-color:#91b99a !important;
+  color:#315b3b !important;
+  box-shadow:inset 0 0 0 1px #315b3b0d !important;
+}
+html .content>.student-attendance-page .attendance-choice.active.miss,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.miss{
+  background:#f0dfdd !important;
+  border-color:#d3a09b !important;
+  color:#87433e !important;
+  box-shadow:inset 0 0 0 1px #87433e0d !important;
+}
+html .content>.student-attendance-page .attendance-choice.active.attend:hover,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.attend:hover{background:#d2e3d5 !important}
+html .content>.student-attendance-page .attendance-choice.active.miss:hover,
+:root[data-theme] .content>.student-attendance-page .attendance-choice.active.miss:hover{background:#ead5d2 !important}
