@@ -1389,7 +1389,7 @@ function renderOverview() {
   const welcome = '<section class="overview-welcome time-' + dayPart + '">' +
     '<div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p>' +
     '<h1>' + greeting.title + ', <span class="welcome-name-inline">' +
-    esc(displayFullName(state.profile).trim().split(/\\s+/)[1] || displayFullName(state.profile).trim().split(/\\s+/)[0] || '') +
+    esc(displayFullName(state.profile).trim().split(/\s+/)[1] || displayFullName(state.profile).trim().split(/\s+/)[0] || '') +
     '</span></h1><p class="welcome-note">' + greeting.note + '</p>' +
     '<div class="welcome-quick-actions">' +
       '<button type="button" class="welcome-quick-button" data-tab="schedule"><span class="welcome-quick-icon" aria-hidden="true">▦</span><span>Сегодня: <strong>' + todayLessons + ' ' + (todayLessons === 1 ? 'пара' : todayLessons >= 2 && todayLessons <= 4 ? 'пары' : 'пар') + '</strong></span></button>' +
