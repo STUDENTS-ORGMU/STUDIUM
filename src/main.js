@@ -2386,6 +2386,24 @@ async function deleteTask(taskId) {
 
   setBusy(true);
   try {
+    // Remove uploaded attachments (documents and photos) from Supabase Storage.
+    // External attachmentUrl links are not files owned by this application.
+    const storagePaths = [...new Set(
+      (task.attachments || [])
+        .map(file => file?.storagePath)
+        .filter(path => typeof path === 'string' && path.trim())
+    )];
+
+    if (storagePaths.length) {
+      const { error: storageError } = await supabase.storage
+        .from('group-materials')
+        .remove(storagePaths);
+      if (storageError) throw new Error(
+        'Не удалось удалить прикреплённые файлы. Домашнее задание оставлено без изменений: ' +
+        (storageError.message || 'ошибка хранилища')
+      );
+    }
+
     const progressSnapshot = await getDocs(query(
       collection(db, 'groups', state.group.id, 'taskProgress'),
       where('taskId', '==', taskId)
@@ -2400,7 +2418,7 @@ async function deleteTask(taskId) {
     }
 
     await deleteDoc(doc(db, 'groups', state.group.id, 'tasks', taskId));
-    notify('Домашнее задание удалено.', 'success');
+    notify('Домашнее задание и прикреплённые файлы удалены.', 'success');
     state.tasks = state.tasks.filter(item => item.id !== taskId);
     state.progress.delete(taskId);
     refreshActiveTab();
