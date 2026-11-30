@@ -3142,3 +3142,86 @@ html .student-attendance-page .attendance-choice{
   .deadline-detail-content .task-card-actions{align-items:flex-start}
   .deadline-detail-content .task-card-actions .check{width:100%;margin:0}
 }
+
+
+/* Desktop deadline calendar: wider calendar and compact viewport-friendly layout */
+@media (min-width: 901px) {
+  .deadline-workspace {
+    grid-template-columns: minmax(0, 1.42fr) minmax(360px, 1fr);
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 16px;
+  }
+
+  .deadline-workspace .deadline-calendar-panel {
+    padding: 18px;
+  }
+
+  .deadline-workspace .deadline-calendar-header {
+    margin-bottom: 10px;
+  }
+
+  .deadline-workspace .deadline-month-progress {
+    margin-bottom: 9px;
+    padding: 9px 12px;
+  }
+
+  .deadline-workspace .deadline-calendar-grid {
+    gap: 5px;
+  }
+
+  .deadline-workspace .deadline-days {
+    grid-auto-rows: minmax(60px, 1fr);
+  }
+
+  .deadline-workspace .deadline-calendar-blank {
+    min-height: 60px;
+  }
+
+  .deadline-workspace .deadline-calendar-day {
+    min-height: 60px;
+    padding: 7px 8px;
+    border-radius: 11px;
+  }
+
+  .deadline-workspace .deadline-calendar-legend {
+    margin-top: 9px;
+    gap: 10px;
+  }
+
+  .deadline-detail-panel {
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+  }
+
+  .deadline-detail-content .task-card {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .deadline-detail-content .task-copy p {
+    line-height: 1.5;
+  }
+}
+
+/* Short desktop windows: keep the calendar compact without shrinking its labels */
+@media (min-width: 901px) and (max-height: 850px) {
+  .deadline-workspace .deadline-days {
+    grid-auto-rows: minmax(52px, 1fr);
+  }
+
+  .deadline-workspace .deadline-calendar-day {
+    min-height: 52px;
+    padding: 6px 8px;
+  }
+
+  .deadline-workspace .deadline-calendar-header h2 {
+    font-size: 20px;
+  }
+
+  .deadline-workspace .deadline-calendar-panel {
+    padding: 15px;
+  }
+}
