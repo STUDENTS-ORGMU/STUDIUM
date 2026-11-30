@@ -1357,17 +1357,46 @@ function renderOverview() {
   const moderationStat = state.role === 'leader'
     ? '<article><small>На модерации</small><strong>' + pending + '</strong></article>'
     : '';
-  const hour = new Date().getHours();
-  const greeting = hour >= 5 && hour < 12
-    ? { title: 'Доброе утро', emoji: '☀️', note: 'Пусть день начнётся продуктивно' }
-    : hour >= 12 && hour < 18
-      ? { title: 'Добрый день', emoji: '🌤️', note: 'Самое время для новых достижений' }
-      : hour >= 18 && hour < 23
-        ? { title: 'Добрый вечер', emoji: '🌆', note: 'Удачного завершения дня' }
-        : { title: 'Доброй ночи', emoji: '🌙', note: 'Пора немного отдохнуть' };
-  const welcome = '<section class="overview-welcome"><div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p><h1>' + greeting.title + ', <span class="welcome-name-inline">' + esc(displayFullName(state.profile).trim().split(/\s+/)[1] || displayFullName(state.profile).trim().split(/\s+/)[0] || '') + '</span> <span class="welcome-emoji">' + greeting.emoji + '</span></h1><p class="welcome-note">' + greeting.note + '</p></div><div class="welcome-decoration" aria-hidden="true">' + greeting.emoji + '</div><button class="btn primary" data-tab="tasks">Открыть задания <span aria-hidden="true">→</span></button></section>';
+  const now = new Date();
+  const hour = now.getHours();
+  const todayWeekday = ((now.getDay() + 6) % 7) + 1;
+  const todayIso = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+  const todayWeekNumber = lessonWeekFor(todayIso);
+  const todayLessons = state.lessons.filter(item =>
+    Number(item.weekday) === todayWeekday && Number(item.weekNumber) === Number(todayWeekNumber)
+  ).length;
+  const dayPart = hour >= 5 && hour < 12 ? 'morning'
+    : hour >= 12 && hour < 18 ? 'day'
+    : hour >= 18 && hour < 22 ? 'evening'
+    : 'night';
+  const greeting = dayPart === 'morning'
+    ? { title: 'Доброе утро', note: 'Пусть день начнётся продуктивно' }
+    : dayPart === 'day'
+      ? { title: 'Добрый день', note: 'Самое время для новых достижений' }
+      : dayPart === 'evening'
+        ? { title: 'Добрый вечер', note: 'Пусть вечер будет спокойным и приятным' }
+        : { title: 'Доброй ночи', note: 'Пора немного отдохнуть' };
+  const scene = '<div class="welcome-landscape" aria-hidden="true">' +
+    '<svg class="welcome-scene-svg" viewBox="0 0 620 230" preserveAspectRatio="xMidYMax meet">' +
+      '<g class="scene-clouds"><path d="M92 91c8-16 29-19 42-7 7-22 39-25 51-4 18-8 39 5 38 24H92z"/><path d="M390 52c8-14 27-16 39-6 7-20 35-22 46-3 17-7 35 5 34 22H390z"/></g>' +
+      '<circle class="scene-sun" cx="365" cy="93" r="37"/>' +
+      '<path class="scene-moon" d="M385 42a54 54 0 1 0 51 79 48 48 0 0 1-51-79z"/>' +
+      '<path class="scene-hill-back" d="M0 166c68-10 91-39 155-27 53 10 74-23 134-15 58 8 79-19 139-9 68 11 104-17 192-4v119H0z"/>' +
+      '<path class="scene-hill-front" d="M0 190c75-31 117-6 174-23 65-19 89-3 143-13 67-13 110 11 161-2 57-14 91-4 142 6v72H0z"/>' +
+      '<g class="scene-building"><path d="M251 157h102v53H251z"/><path d="m242 158 60-37 60 37z"/><path d="M290 135h22v-18h12v18"/><path d="M266 171h12v14h-12zm24 0h12v14h-12zm24 0h12v14h-12zm24 0h7v14h-7z"/></g>' +
+      '<g class="scene-stars"><circle cx="125" cy="37" r="2"/><circle cx="213" cy="58" r="1.7"/><circle cx="489" cy="106" r="2"/><circle cx="548" cy="48" r="1.6"/><path d="M177 22v8m-4-4h8M518 85v7m-3.5-3.5h7"/></g>' +
+    '</svg></div>';
+  const welcome = '<section class="overview-welcome time-' + dayPart + '">' +
+    '<div class="overview-welcome-copy"><p class="eyebrow">STUDIUM / ОБЗОР</p>' +
+    '<h1>' + greeting.title + ', <span class="welcome-name-inline">' +
+    esc(displayFullName(state.profile).trim().split(/\\s+/)[1] || displayFullName(state.profile).trim().split(/\\s+/)[0] || '') +
+    '</span></h1><p class="welcome-note">' + greeting.note + '</p>' +
+    '<div class="welcome-quick-actions">' +
+      '<button type="button" class="welcome-quick-button" data-tab="schedule"><span class="welcome-quick-icon" aria-hidden="true">▦</span><span>Сегодня: <strong>' + todayLessons + ' ' + (todayLessons === 1 ? 'пара' : todayLessons >= 2 && todayLessons <= 4 ? 'пары' : 'пар') + '</strong></span></button>' +
+      '<button type="button" class="welcome-quick-button" data-tab="deadlines"><span class="welcome-quick-icon" aria-hidden="true">✓</span><span><strong>' + state.tasks.length + '</strong> ' + (state.tasks.length === 1 ? 'задание' : state.tasks.length >= 2 && state.tasks.length <= 4 ? 'задания' : 'заданий') + ' в группе</span></button>' +
+    '</div></div>' + scene +
+    '<button class="btn primary welcome-open-tasks" data-tab="deadlines">Открыть задания <span aria-hidden="true">→</span></button></section>';
   return welcome +
-    '<div class="stats"><article><small>Заданий в группе</small><strong>' + state.tasks.length + '</strong></article><article><small>Выполнено тобой</small><strong>' + completed + '</strong></article><article><small>Ближайший дедлайн</small><strong class="date-stat">' + esc(deadlineDate ? dateText(deadlineDate) : 'Нет заданий') + '</strong>' + deadlineDetail + '</article>' + moderationStat + studentLessonStat + '</div>' +
     '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' +
       (unfinishedTasks.length ? taskCards(unfinishedTasks.slice(0,3)) : empty('Все задания выполнены', 'Новых невыполненных домашних заданий пока нет.')) + '</section>';
 }
