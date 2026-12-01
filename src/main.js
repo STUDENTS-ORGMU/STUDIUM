@@ -364,11 +364,6 @@ function subscribeToLiveHomework() {
       state.popupNotification = item;
       clearTimeout(state.notificationPopupTimer);
       renderWorkspace();
-      state.notificationPopupTimer = setTimeout(() => {
-        if (state.popupNotification?.id !== item.id) return;
-        state.popupNotification = null;
-        renderWorkspace();
-      }, 9000);
     })
     .subscribe(status => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
@@ -577,6 +572,13 @@ async function loadWorkspace() {
   if (reactionError) throw reactionError;
   state.notifications = inboxRows || [];
   state.notificationReactions = reactionRows || [];
+  // Show the newest unread student-facing notification whenever the workspace is entered.
+  state.popupNotification = state.notifications.find(item =>
+    !item.read_at &&
+    item.actor_id !== state.user.uid &&
+    ['announcement', 'homework_approved', 'homework_rejected'].includes(item.type)
+  ) || null;
+  clearTimeout(state.notificationPopupTimer);
   if (state.role === 'leader') {
     const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
     if (receiptsError) throw receiptsError;
@@ -1035,6 +1037,7 @@ async function markNotificationRead(id) {
     .eq('id', id).eq('user_id', state.user.uid);
   if (error) return notify(error.message || 'Не удалось отметить уведомление.', 'error');
   item.read_at = readAt;
+  if (state.popupNotification?.id === id) state.popupNotification = null;
   if (state.role === 'leader' && item.type === 'announcement') {
     const receipt = state.announcementReadReceipts.find(row => row.event_id === item.event_id && row.user_id === state.user.uid);
     if (receipt) receipt.read_at = readAt;
@@ -1063,6 +1066,7 @@ async function markAllNotificationsRead() {
     .eq('group_id', state.group.id).eq('user_id', state.user.uid).is('read_at', null);
   if (error) return notify(error.message || 'Не удалось обновить уведомления.', 'error');
   state.notifications.forEach(item => { if (!item.read_at) item.read_at = readAt; });
+  state.popupNotification = null;
   if (state.role === 'leader') {
     state.announcementReadReceipts.forEach(receipt => {
       if (receipt.user_id === state.user.uid && !receipt.read_at) receipt.read_at = readAt;
