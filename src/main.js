@@ -44,6 +44,8 @@ const state = {
   profile: null,
   isAdmin: false,
   adminResetResult: null,
+  popupNotification: null,
+  notificationPopupTimer: null,
   adminGroups: [],
   memberships: [],
   activeMembership: null,
@@ -240,7 +242,10 @@ function frame(html) {
   // Live homework snapshots may rerender the workspace while a file is open.
   const sidebarWasOpen = root.querySelector('.sidebar')?.classList.contains('open') || false;
   const template = document.createElement('template');
-  template.innerHTML = html + '<div id="toast" role="status" aria-live="polite"></div>';
+  const popup = state.popupNotification
+    ? '<aside class="student-notification-popup" role="status" aria-live="polite"><div class="student-notification-popup-mark">✦</div><div class="student-notification-popup-copy"><small>НОВОЕ УВЕДОМЛЕНИЕ</small><strong>' + esc(state.popupNotification.title) + '</strong><p>' + esc(state.popupNotification.body) + '</p><button type="button" class="student-notification-popup-open" data-tab="inbox">Открыть уведомления →</button></div><button type="button" class="student-notification-popup-close" data-action="dismiss-notification-popup" aria-label="Закрыть">×</button></aside>'
+    : '';
+  template.innerHTML = html + popup + '<div id="toast" role="status" aria-live="polite"></div>';
   morphChildren(root, template.content);
   if (sidebarWasOpen) {
     root.querySelector('.sidebar')?.classList.add('open');
@@ -339,9 +344,38 @@ function stopLiveHomeworkUpdates() {
 }
 
 function subscribeToLiveHomework() {
-  // Workspace data is loaded once in loadWorkspace(). Remote changes are
-  // intentionally shown only after a manual page reload or group re-entry.
   stopLiveHomeworkUpdates();
+  if (!state.user?.uid || !state.group?.id) return;
+  const userId = state.user.uid;
+  const groupId = state.group.id;
+  const channel = supabase.channel('student-notifications-' + userId + '-' + groupId)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'notifications',
+      filter: 'user_id=eq.' + userId
+    }, payload => {
+      const item = payload.new;
+      if (!item || item.group_id !== groupId || item.user_id !== userId) return;
+      if (item.actor_id === userId) return;
+      if (!['announcement', 'homework_approved', 'homework_rejected'].includes(item.type)) return;
+      if (state.notifications.some(existing => existing.id === item.id)) return;
+      state.notifications = [item, ...state.notifications].slice(0, 100);
+      state.popupNotification = item;
+      clearTimeout(state.notificationPopupTimer);
+      renderWorkspace();
+      state.notificationPopupTimer = setTimeout(() => {
+        if (state.popupNotification?.id !== item.id) return;
+        state.popupNotification = null;
+        renderWorkspace();
+      }, 9000);
+    })
+    .subscribe(status => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('STUDIUM notifications realtime:', status);
+      }
+    });
+  state.liveUnsubscribers.push(() => supabase.removeChannel(channel));
 }
 
 async function loadAdminGroups() {
@@ -3428,6 +3462,7 @@ function bindEvents() {
       button.classList.toggle('is-visible', reveal);
       return;
     }
+    if (button.dataset.action === 'dismiss-notification-popup') { state.popupNotification = null; clearTimeout(state.notificationPopupTimer); return renderWorkspace(); }
     if (state.busy && !button.dataset.tab && button.dataset.action !== 'menu') return;
     if (button.dataset.jumpScheduleDay) {
       const target = root.querySelector('#schedule-day-' + button.dataset.jumpScheduleDay);
