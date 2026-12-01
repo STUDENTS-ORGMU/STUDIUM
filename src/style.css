@@ -3499,24 +3499,37 @@ html .student-attendance-page .attendance-choice{
 }
 
 
-/* Generated cinematic landscape replaces the temporary flat SVG artwork */
+/* Time-of-day artwork: each period has its own matching landscape */
 .overview-welcome{
+  background-size:cover !important;
+  background-position:center 34% !important;
+}
+.overview-welcome.time-morning{
+  background-image:
+    linear-gradient(90deg,rgba(27,37,43,.94) 0%,rgba(27,37,43,.78) 38%,rgba(27,37,43,.18) 100%),
+    url('../studium-dayparts.webp') !important;
+  background-size:cover,300% 100% !important;
+  background-position:center,0% 50% !important;
+}
+.overview-welcome.time-day{
+  background-image:
+    linear-gradient(90deg,rgba(28,42,49,.92) 0%,rgba(28,42,49,.72) 38%,rgba(28,42,49,.12) 100%),
+    url('../studium-dayparts.webp') !important;
+  background-size:cover,300% 100% !important;
+  background-position:center,50% 50% !important;
+}
+.overview-welcome.time-evening{
+  background-image:
+    linear-gradient(90deg,rgba(38,32,42,.94) 0%,rgba(38,32,42,.72) 38%,rgba(38,32,42,.12) 100%),
+    url('../studium-dayparts.webp') !important;
+  background-size:cover,300% 100% !important;
+  background-position:center,100% 50% !important;
+}
+.overview-welcome.time-night{
   background-image:
     linear-gradient(90deg,rgba(18,27,37,.98) 0%,rgba(18,27,37,.9) 35%,rgba(18,27,37,.45) 66%,rgba(18,27,37,.22) 100%),
     url('../studium-night.webp') !important;
   background-size:cover !important;
   background-position:center 34% !important;
-}
-.overview-welcome.time-morning{
-  background-image:linear-gradient(90deg,rgba(37,49,54,.96) 0%,rgba(37,49,54,.82) 38%,rgba(37,49,54,.3) 100%),url('../studium-night.webp') !important;
-}
-.overview-welcome.time-day{
-  background-image:linear-gradient(90deg,rgba(37,51,60,.96) 0%,rgba(37,51,60,.82) 38%,rgba(37,51,60,.3) 100%),url('../studium-night.webp') !important;
-}
-.overview-welcome.time-evening{
-  background-image:linear-gradient(90deg,rgba(43,35,43,.96) 0%,rgba(43,35,43,.82) 38%,rgba(43,35,43,.3) 100%),url('../studium-night.webp') !important;
-}
-.overview-welcome.time-night{
-  background-image:linear-gradient(90deg,rgba(18,27,37,.98) 0%,rgba(18,27,37,.9) 35%,rgba(18,27,37,.45) 66%,rgba(18,27,37,.22) 100%),url('../studium-night.webp') !important;
 }
 .welcome-landscape{display:none !important}
