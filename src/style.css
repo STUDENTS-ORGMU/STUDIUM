@@ -3737,3 +3737,11 @@ html .student-attendance-page .attendance-choice{
   font:700 10px/1 Onest,sans-serif;
   z-index:2;
 }
+
+
+/* Keep the unread counter legible on the dark mobile header */
+:root[data-theme-mode="dark"] .mobile-head .mobile-menu-unread{
+  background:#f4f4f4;
+  color:#171717;
+  border-color:var(--paper);
+}
