@@ -3533,3 +3533,10 @@ html .student-attendance-page .attendance-choice{
   background-position:center,100% 100% !important;
 }
 .welcome-landscape{display:none !important}
+
+/* Remove daypart illustrations; preserve the greeting, controls and subtle theme colors */
+.overview-welcome.time-morning{background-image:linear-gradient(112deg,#202a32 0%,#34463f 62%,#263a3b 100%) !important}
+.overview-welcome.time-day{background-image:linear-gradient(112deg,#202a32 0%,#344b55 58%,#405e5a 100%) !important}
+.overview-welcome.time-evening{background-image:linear-gradient(112deg,#202631 0%,#443542 58%,#69483f 100%) !important}
+.overview-welcome.time-night{background-image:linear-gradient(112deg,#171e29 0%,#202b39 62%,#202a35 100%) !important}
+.overview-welcome .welcome-landscape{display:none !important}
