@@ -3540,3 +3540,34 @@ html .student-attendance-page .attendance-choice{
 .overview-welcome.time-evening{background-image:linear-gradient(112deg,#202631 0%,#443542 58%,#69483f 100%) !important}
 .overview-welcome.time-night{background-image:linear-gradient(112deg,#171e29 0%,#202b39 62%,#202a35 100%) !important}
 .overview-welcome .welcome-landscape{display:none !important}
+
+/* Welcome hero follows the selected STUDIUM appearance palette */
+.overview-welcome{
+  color:var(--ink) !important;
+  background:linear-gradient(112deg,
+    color-mix(in srgb,var(--paper) 92%,var(--theme-accent, var(--green))) 0%,
+    color-mix(in srgb,var(--soft) 76%,var(--theme-accent, var(--green))) 100%) !important;
+  border-color:var(--line) !important;
+}
+.overview-welcome.time-morning,
+.overview-welcome.time-day,
+.overview-welcome.time-evening,
+.overview-welcome.time-night{
+  background-image:linear-gradient(112deg,
+    color-mix(in srgb,var(--paper) 92%,var(--theme-accent, var(--green))) 0%,
+    color-mix(in srgb,var(--soft) 76%,var(--theme-accent, var(--green))) 100%) !important;
+}
+.overview-welcome h1{color:var(--ink) !important}
+.overview-welcome .eyebrow,
+.overview-welcome .welcome-note{color:var(--muted) !important}
+.overview-welcome .welcome-quick-button{
+  color:var(--ink);
+  background:color-mix(in srgb,var(--soft) 82%,transparent);
+  border-color:var(--line);
+}
+.overview-welcome .welcome-quick-button strong{color:var(--ink)}
+.overview-welcome .welcome-quick-icon{
+  color:var(--ink);
+  background:color-mix(in srgb,var(--line) 55%,transparent);
+}
+.overview-welcome .welcome-landscape{display:none !important}
