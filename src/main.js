@@ -47,6 +47,11 @@ const state = {
   popupNotification: null,
   notificationPopupTimer: null,
   adminGroups: [],
+  onlineUsers: [],
+  presenceTrackingStarted: false,
+  presenceLastActivityAt: 0,
+  presenceHeartbeatTimer: null,
+  adminPresenceRefreshTimer: null,
   memberships: [],
   activeMembership: null,
   group: null,
@@ -306,10 +311,116 @@ async function loadMemberships() {
   }));
 }
 
+const PRESENCE_IDLE_LIMIT_MS = 2 * 60 * 1000;
+const PRESENCE_HEARTBEAT_MS = 30 * 1000;
+const PRESENCE_ADMIN_REFRESH_MS = 15 * 1000;
+const STUDIUM_ADMIN_ID = '5c467a35-c7f4-4d6b-b3a3-592e2a179740';
+
+async function heartbeatPresence() {
+  if (!state.user?.uid || document.visibilityState === 'hidden') return;
+  const { error } = await supabase.from('user_presence').upsert({
+    user_id: state.user.uid,
+    group_id: state.group?.id || null,
+    last_seen_at: new Date().toISOString()
+  }, { onConflict: 'user_id' });
+  if (error) console.warn('STUDIUM presence heartbeat:', error.message);
+}
+
+function stopPresenceTracking() {
+  if (state.presenceHeartbeatTimer) clearInterval(state.presenceHeartbeatTimer);
+  if (state.adminPresenceRefreshTimer) clearInterval(state.adminPresenceRefreshTimer);
+  state.presenceHeartbeatTimer = null;
+  state.adminPresenceRefreshTimer = null;
+  state.presenceTrackingStarted = false;
+}
+
+function startPresenceTracking() {
+  if (!state.user?.uid || state.presenceTrackingStarted) return;
+  state.presenceTrackingStarted = true;
+  state.presenceLastActivityAt = Date.now();
+  const markActive = () => {
+    const wasIdle = Date.now() - state.presenceLastActivityAt >= PRESENCE_IDLE_LIMIT_MS;
+    state.presenceLastActivityAt = Date.now();
+    if (wasIdle && document.visibilityState === 'visible') heartbeatPresence();
+  };
+  ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
+    document.addEventListener(eventName, markActive, { passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      state.presenceLastActivityAt = Date.now();
+      heartbeatPresence();
+    }
+  });
+  heartbeatPresence();
+  state.presenceHeartbeatTimer = setInterval(() => {
+    const recentlyActive = Date.now() - state.presenceLastActivityAt < PRESENCE_IDLE_LIMIT_MS;
+    if (recentlyActive && document.visibilityState === 'visible') heartbeatPresence();
+  }, PRESENCE_HEARTBEAT_MS);
+  state.adminPresenceRefreshTimer = setInterval(async () => {
+    if (!state.isAdmin || state.tab !== 'admin' || document.visibilityState === 'hidden') return;
+    try {
+      await loadOnlineUsers();
+      if (state.group) refreshActiveTab();
+      else renderAdminStandalone();
+    } catch (error) {
+      console.warn('STUDIUM online users refresh:', error.message);
+    }
+  }, PRESENCE_ADMIN_REFRESH_MS);
+}
+
+async function loadOnlineUsers() {
+  if (!state.isAdmin) return;
+  const cutoff = new Date(Date.now() - PRESENCE_IDLE_LIMIT_MS).toISOString();
+  const { data: presenceRows, error } = await supabase.from('user_presence')
+    .select('user_id,last_seen_at,group_id')
+    .gte('last_seen_at', cutoff)
+    .order('last_seen_at', { ascending: false });
+  if (error) throw error;
+  const rows = presenceRows || [];
+  const userIds = [...new Set(rows.map(row => row.user_id))];
+  if (!userIds.length) { state.onlineUsers = []; return; }
+  const [{ data: profiles, error: profileError }, { data: memberships, error: memberError }] = await Promise.all([
+    supabase.from('profiles').select('id,username,full_name,patronymic').in('id', userIds),
+    supabase.from('group_members').select('user_id,group_id,role,display_name').in('user_id', userIds)
+  ]);
+  if (profileError) throw profileError;
+  if (memberError) throw memberError;
+  const groupIds = [...new Set(rows.map(row => row.group_id).filter(Boolean))];
+  let groups = [];
+  if (groupIds.length) {
+    const { data, error: groupError } = await supabase.from('study_groups').select('id,name').in('id', groupIds);
+    if (groupError) throw groupError;
+    groups = data || [];
+  }
+  const profileById = new Map((profiles || []).map(profile => [profile.id, profile]));
+  const groupById = new Map(groups.map(group => [group.id, group.name]));
+  const memberByUser = new Map((memberships || []).map(member => [member.user_id + ':' + member.group_id, member]));
+  state.onlineUsers = rows.map(row => {
+    const profile = profileById.get(row.user_id) || {};
+    const member = memberByUser.get(row.user_id + ':' + row.group_id);
+    const name = member?.display_name || displayFullName({
+      fullName: profile.full_name,
+      patronymic: profile.patronymic,
+      username: profile.username
+    });
+    return {
+      userId: row.user_id,
+      name,
+      username: profile.username || '',
+      groupName: groupById.get(row.group_id) || 'Без группы',
+      role: row.user_id === STUDIUM_ADMIN_ID ? 'Администратор' : (member?.role === 'leader' ? 'Староста' : 'Студент'),
+      lastSeenAt: row.last_seen_at
+    };
+  });
+}
+
 async function boot(user = null) {
   state.user = user ? { ...user, uid: user.id } : null;
   if (!state.user) {
     stopLiveHomeworkUpdates();
+    stopPresenceTracking();
+    state.onlineUsers = [];
     state.profile = null;
     state.group = null;
     state.memberships = [];
@@ -319,11 +430,12 @@ async function boot(user = null) {
   const { data: adminFlag, error: adminError } = await supabase.rpc('is_studium_admin');
   if (adminError) throw adminError;
   // Keep the admin navigation visible for the designated account even if the RPC response is stale; database RLS remains the actual security boundary.
-  state.isAdmin = adminFlag === true || state.user.uid === '5c467a35-c7f4-4d6b-b3a3-592e2a179740';
+  state.isAdmin = adminFlag === true || state.user.uid === STUDIUM_ADMIN_ID;
+  startPresenceTracking();
   await loadMemberships();
   if (state.isAdmin) {
     await loadAdminGroups();
-    if (!state.memberships.length) { state.group = null; state.tab = 'admin'; return renderAdminStandalone(); }
+    if (!state.memberships.length) { state.group = null; state.tab = 'admin'; await loadOnlineUsers(); return renderAdminStandalone(); }
   }
   if (!state.memberships.length) return renderOnboarding();
   const saved = localStorage.getItem('studium-group');
@@ -397,8 +509,16 @@ function renderAdminPanel() {
     Number(group.memberCount) + ' участников' + (group.course ? ' · ' + esc(group.course) + ' курс' : '') +
     '</small></div><button class="btn primary" data-admin-open-group="' + esc(group.id) + '">Открыть группу</button></article>'
   ).join('');
+  const onlineCount = state.onlineUsers.length;
+  const onlineAdmins = state.onlineUsers.filter(user => user.role === 'Администратор').length;
+  const onlineLeaders = state.onlineUsers.filter(user => user.role === 'Староста').length;
+  const onlineStudents = onlineCount - onlineAdmins - onlineLeaders;
+  const onlineRows = state.onlineUsers.map(user =>
+    '<article class="admin-online-user"><span class="admin-online-dot"></span><span class="admin-online-user-copy"><strong>' + esc(user.name) + '</strong><small>' + esc(user.groupName) + ' · ' + esc(user.role) + '</small></span><time>' + new Date(user.lastSeenAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</time></article>'
+  ).join('');
   return '<section class="admin-page">' +
     '<div class="admin-heading"><div><p class="eyebrow">СИСТЕМНЫЙ ДОСТУП</p><h1>Администрирование</h1><p class="muted">Полное управление учебными группами STUDIUM</p></div><span class="admin-pill">ADMIN</span></div>' +
+    '<section class="admin-online-panel panel"><div class="admin-online-heading"><div><p class="eyebrow">АКТИВНОСТЬ</p><h2>Сейчас на сайте <span class="admin-live-pill"><i></i> LIVE</span></h2><p class="muted">Онлайн, если пользователь активен за последние 2 минуты</p></div><strong class="admin-online-total">' + onlineCount + '</strong></div><div class="admin-online-breakdown"><span>Студенты <b>' + onlineStudents + '</b></span><span>Старосты <b>' + onlineLeaders + '</b></span><span>Администраторы <b>' + onlineAdmins + '</b></span></div>' + (onlineRows ? '<div class="admin-online-list">' + onlineRows + '</div>' : '<p class="muted admin-online-empty">Сейчас никого нет онлайн</p>') + '</section>' +
     '<div class="admin-stats"><article><strong>' + state.adminGroups.length + '</strong><span>Учебных групп</span></article><article><strong>' + state.adminGroups.reduce((sum,g)=>sum+Number(g.memberCount||0),0) + '</strong><span>Участников</span></article></div>' +
     '<div class="admin-section-title"><h2>Все группы</h2><button class="btn ghost" data-action="admin-refresh">Обновить</button></div>' +
     (groups || empty('Групп пока нет','Создай или подключи учебную группу.')) +
@@ -432,6 +552,7 @@ async function selectGroup(groupId) {
   state.groupMembers = [];
   state.group = { id: groupSnapshot.id, ...groupSnapshot.data() };
   state.activeMembership = membership;
+  heartbeatPresence();
   state.role = membership.role;
   localStorage.setItem('studium-group', groupId);
   await loadWorkspace();
@@ -3497,13 +3618,13 @@ function bindEvents() {
       return;
     }
     if (button.dataset.action === 'admin-refresh' && state.isAdmin) {
-      try { await loadAdminGroups(); state.tab === 'admin' && !state.group ? renderAdminStandalone() : refreshActiveTab(); }
+      try { await loadAdminGroups(); await loadOnlineUsers(); state.tab === 'admin' && !state.group ? renderAdminStandalone() : refreshActiveTab(); }
       catch (error) { notify(error.message || 'Не удалось обновить список групп.', 'error'); }
       return;
     }
     if (button.dataset.tab === 'admin' && state.isAdmin) {
       state.tab = 'admin'; document.querySelector('.sidebar')?.classList.remove('open');
-      try { await loadAdminGroups(); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось открыть администрирование.', 'error'); }
+      try { await loadAdminGroups(); await loadOnlineUsers(); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось открыть администрирование.', 'error'); }
       return;
     }
     if (button.dataset.tab) { state.tab = button.dataset.tab; if (state.tab === 'inbox') { state.popupNotification = null; clearTimeout(state.notificationPopupTimer); } document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
@@ -3864,6 +3985,7 @@ async function saveCycle(form) {
 async function doSignOut() {
   setBusy(true);
   stopLiveHomeworkUpdates();
+  stopPresenceTracking();
   try {
     await signOutFromSupabase();
     state.user = null;
