@@ -3502,7 +3502,7 @@ function bindEvents() {
       try { await loadAdminGroups(); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось открыть администрирование.', 'error'); }
       return;
     }
-    if (button.dataset.tab) { state.tab = button.dataset.tab; document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
+    if (button.dataset.tab) { state.tab = button.dataset.tab; if (state.tab === 'inbox') { state.popupNotification = null; clearTimeout(state.notificationPopupTimer); } document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
     if (button.dataset.action === 'support') {
       if (root.querySelector('.support-overlay')) return root.querySelector('.support-overlay').remove();
       const overlay = document.createElement('div');
