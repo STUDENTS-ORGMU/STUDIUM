@@ -3657,3 +3657,28 @@ html .student-attendance-page .attendance-choice{
 @media(max-width:600px){
   .student-notification-popup{right:12px;bottom:12px;width:calc(100vw - 24px);padding:14px;gap:10px}
 }
+
+
+/* Align navigation unread counters consistently with their labels */
+.sidebar nav button .nav-label{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.sidebar nav button .nav-label b{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  border-radius:50%;
+  font-size:11px;
+  line-height:1;
+  font-weight:700;
+  vertical-align:middle;
+}
