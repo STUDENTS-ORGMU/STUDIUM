@@ -1178,7 +1178,7 @@ function renderAppearance() {
       '<span class="theme-option-copy"><strong>' + theme.name + '</strong><small>' + theme.note + '</small></span>' +
       '<span class="theme-check">' + (state.theme === theme.id ? '✓' : '') + '</span>' +
     '</button>').join('') +
-    '</section><p class="muted theme-footnote">Светлый или тёмный режим можно менять независимо от палитры. Оба параметра сохраняются в профиле Supabase и применяются на других устройствах.</p>';
+    '</section><p class="muted theme-footnote">Светлый или тёмный режим можно менять независимо от палитры. Оба параметра сохраняются в профиле и применяются на других устройствах.</p>';
 }
 
 function renderProfile() {
