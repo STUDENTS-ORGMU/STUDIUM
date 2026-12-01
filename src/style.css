@@ -3767,3 +3767,9 @@ html .student-attendance-page .attendance-choice{
 .admin-online-user time{flex:0 0 auto}
 .admin-online-empty{margin:10px 0 0;font-size:12px}
 @media(max-width:640px){.admin-online-panel{padding:15px}.admin-online-list{grid-template-columns:1fr}.admin-online-heading h2{font-size:17px}}
+
+
+/* Attendance lessons should follow the timetable in one vertical sequence */
+.attendance-lesson-grid{
+  grid-template-columns:minmax(0,1fr);
+}
