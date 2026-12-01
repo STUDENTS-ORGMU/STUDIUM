@@ -3745,3 +3745,25 @@ html .student-attendance-page .attendance-choice{
   color:#171717;
   border-color:var(--paper);
 }
+
+
+/* Administrator live online users panel */
+.admin-online-panel{margin:0 0 28px;padding:20px}
+.admin-online-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.admin-online-heading h2{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:19px}
+.admin-online-heading .eyebrow{margin:0}
+.admin-online-heading .muted{margin:5px 0 0;font-size:12px}
+.admin-online-total{font-size:36px;line-height:1;letter-spacing:-.05em}
+.admin-live-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:99px;background:color-mix(in srgb,#2d9d65 13%,var(--paper));color:#278653;font-size:9px;letter-spacing:.08em}
+.admin-live-pill i,.admin-online-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#35a66b}
+.admin-online-breakdown{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.admin-online-breakdown span{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:9px;background:var(--soft);color:var(--muted);font-size:11px}
+.admin-online-breakdown b{color:var(--ink);font-size:12px}
+.admin-online-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.admin-online-user{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:11px}
+.admin-online-user-copy{display:grid;gap:3px;min-width:0;flex:1}
+.admin-online-user-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.admin-online-user-copy small,.admin-online-user time{color:var(--muted);font-size:10px}
+.admin-online-user time{flex:0 0 auto}
+.admin-online-empty{margin:10px 0 0;font-size:12px}
+@media(max-width:640px){.admin-online-panel{padding:15px}.admin-online-list{grid-template-columns:1fr}.admin-online-heading h2{font-size:17px}}
