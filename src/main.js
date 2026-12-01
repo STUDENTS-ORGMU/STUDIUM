@@ -43,6 +43,7 @@ const state = {
   user: null,
   profile: null,
   isAdmin: false,
+  adminResetResult: null,
   adminGroups: [],
   memberships: [],
   activeMembership: null,
@@ -372,6 +373,9 @@ function renderAdminPanel() {
     '<div class="admin-stats"><article><strong>' + state.adminGroups.length + '</strong><span>Учебных групп</span></article><article><strong>' + state.adminGroups.reduce((sum,g)=>sum+Number(g.memberCount||0),0) + '</strong><span>Участников</span></article></div>' +
     '<div class="admin-section-title"><h2>Все группы</h2><button class="btn ghost" data-action="admin-refresh">Обновить</button></div>' +
     (groups || empty('Групп пока нет','Создай или подключи учебную группу.')) +
+    '<div class="admin-section-title"><h2>Сброс пароля</h2></div>' +
+    '<form id="admin-password-reset-form" class="form panel"><p class="muted">Выдай пользователю новый временный пароль. Действие доступно только системному администратору.</p><label>Логин пользователя<input name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,23}" placeholder="Например, student_01"></label><button class="btn primary" type="submit">Сгенерировать временный пароль</button></form>' +
+    (state.adminResetResult ? '<article class="panel"><strong>Временный пароль для ' + esc(state.adminResetResult.username) + '</strong><p><code style="user-select:all;word-break:break-all">' + esc(state.adminResetResult.temporaryPassword) + '</code></p><small class="muted">Передай пароль пользователю лично. Он уже действует.</small></article>' : '') +
     '</section>';
 }
 
@@ -3638,6 +3642,7 @@ function bindEvents() {
     event.preventDefault();
     if (state.busy) return;
     if (form.id === 'auth-form') return submitAuth(form);
+    if (form.id === 'admin-password-reset-form') return submitAdminPasswordReset(form);
     if (form.id === 'announcement-form') return submitAnnouncement(form);
     if (form.id === 'profile-form') return saveProfile(form);
     if (form.id === 'username-form') return saveUsername(form);
@@ -3747,6 +3752,28 @@ function bindEvents() {
       catch (error) { notify(error.message, 'error'); }
     }
   });
+}
+
+async function submitAdminPasswordReset(form) {
+  if (!state.isAdmin) return notify('Нет доступа.', 'error');
+  const username = normalizeUsername(new FormData(form).get('username'));
+  if (!validUsername(username)) return notify('Проверь логин пользователя.', 'error');
+  setBusy(true);
+  try {
+    const { data, error } = await supabase.functions.invoke('admin-reset-user-password', {
+      body: { username }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    if (!data?.temporaryPassword) throw new Error('Сервер не вернул временный пароль.');
+    state.adminResetResult = data;
+    renderAdminStandalone();
+    notify('Пароль успешно сброшен.', 'success');
+  } catch (error) {
+    notify(error.message || 'Не удалось сбросить пароль.', 'error');
+  } finally {
+    setBusy(false);
+  }
 }
 
 async function saveGroupAcademicInfo(form) {
