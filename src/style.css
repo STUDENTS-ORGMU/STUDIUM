@@ -3682,3 +3682,32 @@ html .student-attendance-page .attendance-choice{
   font-weight:700;
   vertical-align:middle;
 }
+
+
+/* Unread notification marker in the top row of the sidebar */
+.sidebar-unread-indicator{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  flex:0 0 auto;
+  min-width:22px;
+  height:22px;
+  box-sizing:border-box;
+  padding:0 7px;
+  border-radius:999px;
+  background:#171717;
+  color:#fff;
+  font:700 10px/1 Onest,sans-serif;
+  box-shadow:0 0 0 2px var(--paper);
+}
+.sidebar-unread-indicator>span{
+  width:6px;
+  height:6px;
+  flex:0 0 6px;
+  border-radius:50%;
+  background:#fff;
+}
+@media(max-width:680px){
+  .sidebar-brand-row .sidebar-unread-indicator{margin-left:auto}
+}
