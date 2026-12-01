@@ -3711,3 +3711,29 @@ html .student-attendance-page .attendance-choice{
 @media(max-width:680px){
   .sidebar-brand-row .sidebar-unread-indicator{margin-left:auto}
 }
+
+
+/* Unread notification badge on the mobile menu button */
+.mobile-head .mobile-menu-button{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.mobile-menu-unread{
+  position:absolute;
+  top:-5px;
+  right:-5px;
+  display:grid;
+  place-items:center;
+  min-width:19px;
+  height:19px;
+  padding:0 4px;
+  box-sizing:border-box;
+  border:2px solid var(--paper);
+  border-radius:999px;
+  background:#171717;
+  color:#fff;
+  font:700 10px/1 Onest,sans-serif;
+  z-index:2;
+}
