@@ -52,6 +52,8 @@ const state = {
   presenceLastActivityAt: 0,
   presenceHeartbeatTimer: null,
   adminPresenceRefreshTimer: null,
+  presenceActivityHandler: null,
+  presenceVisibilityHandler: null,
   memberships: [],
   activeMembership: null,
   group: null,
@@ -329,29 +331,48 @@ async function heartbeatPresence() {
 function stopPresenceTracking() {
   if (state.presenceHeartbeatTimer) clearInterval(state.presenceHeartbeatTimer);
   if (state.adminPresenceRefreshTimer) clearInterval(state.adminPresenceRefreshTimer);
+  if (state.presenceActivityHandler) {
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
+      document.removeEventListener(eventName, state.presenceActivityHandler);
+    });
+  }
+  if (state.presenceVisibilityHandler) document.removeEventListener('visibilitychange', state.presenceVisibilityHandler);
   state.presenceHeartbeatTimer = null;
   state.adminPresenceRefreshTimer = null;
+  state.presenceActivityHandler = null;
+  state.presenceVisibilityHandler = null;
   state.presenceTrackingStarted = false;
+}
+
+async function markPresenceOffline() {
+  if (!state.user?.uid) return;
+  const { error } = await supabase.from('user_presence').upsert({
+    user_id: state.user.uid,
+    group_id: state.group?.id || null,
+    last_seen_at: new Date(Date.now() - PRESENCE_IDLE_LIMIT_MS - 1000).toISOString()
+  }, { onConflict: 'user_id' });
+  if (error) console.warn('STUDIUM presence sign-out:', error.message);
 }
 
 function startPresenceTracking() {
   if (!state.user?.uid || state.presenceTrackingStarted) return;
   state.presenceTrackingStarted = true;
   state.presenceLastActivityAt = Date.now();
-  const markActive = () => {
+  state.presenceActivityHandler = () => {
     const wasIdle = Date.now() - state.presenceLastActivityAt >= PRESENCE_IDLE_LIMIT_MS;
     state.presenceLastActivityAt = Date.now();
     if (wasIdle && document.visibilityState === 'visible') heartbeatPresence();
   };
   ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(eventName => {
-    document.addEventListener(eventName, markActive, { passive: true });
+    document.addEventListener(eventName, state.presenceActivityHandler, { passive: true });
   });
-  document.addEventListener('visibilitychange', () => {
+  state.presenceVisibilityHandler = () => {
     if (document.visibilityState === 'visible') {
       state.presenceLastActivityAt = Date.now();
       heartbeatPresence();
     }
-  });
+  };
+  document.addEventListener('visibilitychange', state.presenceVisibilityHandler);
   heartbeatPresence();
   state.presenceHeartbeatTimer = setInterval(() => {
     const recentlyActive = Date.now() - state.presenceLastActivityAt < PRESENCE_IDLE_LIMIT_MS;
@@ -3985,8 +4006,9 @@ async function saveCycle(form) {
 async function doSignOut() {
   setBusy(true);
   stopLiveHomeworkUpdates();
-  stopPresenceTracking();
   try {
+    await markPresenceOffline();
+    stopPresenceTracking();
     await signOutFromSupabase();
     state.user = null;
     state.group = null;
