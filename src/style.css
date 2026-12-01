@@ -3598,3 +3598,18 @@ html .student-attendance-page .attendance-choice{
 @media (max-width:680px) and (max-height:740px){
   .sidebar nav button{min-height:39px !important;padding:7px 10px !important}
 }
+
+
+/* Keep pending homework dates visibly amber in the light theme */
+:root[data-theme-mode="light"] .deadline-workspace .deadline-calendar-day.has-deadlines.has-pending {
+  background: #fff1d2 !important;
+  border-color: #e7bd69 !important;
+  color: #654516 !important;
+}
+:root[data-theme-mode="light"] .deadline-workspace .deadline-calendar-day.has-deadlines.has-pending > small {
+  color: #8a5a12 !important;
+}
+:root[data-theme-mode="light"] .deadline-workspace .deadline-calendar-day.has-deadlines.has-pending:hover {
+  background: #ffe8b5 !important;
+  border-color: #dca94b !important;
+}
