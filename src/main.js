@@ -320,11 +320,10 @@ const STUDIUM_ADMIN_ID = '5c467a35-c7f4-4d6b-b3a3-592e2a179740';
 
 async function heartbeatPresence() {
   if (!state.user?.uid || document.visibilityState === 'hidden') return;
-  const { error } = await supabase.from('user_presence').upsert({
-    user_id: state.user.uid,
-    group_id: state.group?.id || null,
-    last_seen_at: new Date().toISOString()
-  }, { onConflict: 'user_id' });
+  const { error } = await supabase.rpc('studium_set_presence', {
+    p_group_id: state.group?.id || null,
+    p_online: true
+  });
   if (error) console.warn('STUDIUM presence heartbeat:', error.message);
 }
 
@@ -346,11 +345,10 @@ function stopPresenceTracking() {
 
 async function markPresenceOffline() {
   if (!state.user?.uid) return;
-  const { error } = await supabase.from('user_presence').upsert({
-    user_id: state.user.uid,
-    group_id: state.group?.id || null,
-    last_seen_at: new Date(Date.now() - PRESENCE_IDLE_LIMIT_MS - 1000).toISOString()
-  }, { onConflict: 'user_id' });
+  const { error } = await supabase.rpc('studium_set_presence', {
+    p_group_id: state.group?.id || null,
+    p_online: false
+  });
   if (error) console.warn('STUDIUM presence sign-out:', error.message);
 }
 
@@ -392,7 +390,9 @@ function startPresenceTracking() {
 
 async function loadOnlineUsers() {
   if (!state.isAdmin) return;
-  const cutoff = new Date(Date.now() - PRESENCE_IDLE_LIMIT_MS).toISOString();
+  const { data: serverNow, error: clockError } = await supabase.rpc('studium_server_now');
+  if (clockError) throw clockError;
+  const cutoff = new Date(new Date(serverNow).getTime() - PRESENCE_IDLE_LIMIT_MS).toISOString();
   const { data: presenceRows, error } = await supabase.from('user_presence')
     .select('user_id,last_seen_at,group_id')
     .gte('last_seen_at', cutoff)
