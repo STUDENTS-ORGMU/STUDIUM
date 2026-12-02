@@ -880,8 +880,7 @@ function renderLibrary() {
     : empty('Материалов пока нет', canManage ? 'Загрузи первый файл или добавь полезную ссылку для группы.' : 'Староста ещё не добавил материалы.');
   return heading('БИБЛИОТЕКА', 'Материалы', 'Методички, ссылки, презентации и учебные файлы для всей группы.') +
     '<section class="panel material-library-panel"><div class="material-section-heading"><div><p class="eyebrow">ОБЩАЯ БИБЛИОТЕКА</p><h2>Материалы группы</h2></div><span class="material-count">' + state.materials.length + '</span></div>' +
-    uploadPanel + items + '</section>' +
-    '<section class="panel lecture-library-panel"><p class="eyebrow">ОТДЕЛЬНЫЙ РАЗДЕЛ</p><h2>Лекции</h2><p class="muted">Здесь будет отдельная библиотека лекций с распределением по дисциплинам. Пока материалы и ссылки добавляются в общую библиотеку группы.</p></section>';
+    uploadPanel + items + '</section>';
 }
 
 function validateMaterialFile(file) {
