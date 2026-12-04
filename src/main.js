@@ -2848,7 +2848,12 @@ async function submitAuth(form) {
     if (error) throw error;
     await boot(sessionData.session?.user || null);
   } catch (error) {
-    notify(error.message || 'Ошибка авторизации.', 'error');
+    const invalidCredentials = error?.code === 'invalid_credentials' || /invalid login credentials/i.test(error?.message || '');
+    if (!data.has('full_name') && invalidCredentials) {
+      renderAuth('login', 'Неверный логин или пароль. Проверьте введённые данные и попробуйте ещё раз.');
+    } else {
+      notify(error.message || 'Ошибка авторизации.', 'error');
+    }
   } finally {
     setBusy(false);
   }
