@@ -1,7 +1,6 @@
 import './style.css';
 import { downloadAttendanceReport } from './attendance-report.js';
 import { supabase, supabaseConfigured } from './supabase.js';
-import { offlineGet, offlineSet, offlineFileGet, offlineFileSet } from './offline-cache.js';
 import { signUpWithUsername, signInWithUsername, signOutFromSupabase } from './supabase-auth.js';
 import {
   db, addDoc, collection, doc, deleteDoc, getDoc, getDocs, onSnapshot,
@@ -50,7 +49,6 @@ const state = {
   adminGroups: [],
   onlineUsers: [],
   presenceTrackingStarted: false,
-  offline: !navigator.onLine,
   presenceLastActivityAt: 0,
   presenceHeartbeatTimer: null,
   adminPresenceRefreshTimer: null,
@@ -283,19 +281,10 @@ function renderAuth(mode = 'login', message = '') {
 }
 
 async function ensureProfile(user) {
-  const cacheKey = 'user:' + user.id + ':profile';
-  let profile;
-  try {
-    const { data, error } = await supabase.from('profiles')
-      .select('id, username, full_name, patronymic, avatar_path, appearance_theme, appearance_mode').eq('id', user.id).maybeSingle();
-    if (error) throw error;
-    profile = data;
-    if (profile) await offlineSet(cacheKey, profile);
-  } catch (error) {
-    profile = await offlineGet(cacheKey);
-    if (!profile) throw error;
-    state.offline = true;
-  }
+  const { data, error } = await supabase.from('profiles')
+    .select('id, username, full_name, patronymic, avatar_path, appearance_theme, appearance_mode').eq('id', user.id).maybeSingle();
+  if (error) throw error;
+  let profile = data;
   if (!profile) {
     const username = normalizeUsername(user.user_metadata?.username || (user.email || '').split('@')[0]);
     const fullName = String(user.user_metadata?.full_name || username || 'Студент');
@@ -319,32 +308,23 @@ async function ensureProfile(user) {
 }
 
 async function loadMemberships() {
-  const cacheKey = 'user:' + state.user.id + ':memberships';
-  try {
-    const { data, error } = await supabase.from('group_members')
-      .select('group_id, role, display_name, joined_at, study_groups(id, name)')
-      .eq('user_id', state.user.id);
-    if (error) throw error;
-    let inviteRows = [];
-    if ((data || []).some(item => item.role === 'leader')) {
-      const result = await supabase.rpc('get_my_group_invite_codes');
-      if (result.error) throw result.error;
-      inviteRows = result.data || [];
-    }
-    const inviteByGroup = new Map(inviteRows.map(item => [item.group_id, item.code]));
-    state.memberships = (data || []).map(item => ({
-      id: item.group_id, groupId: item.group_id, role: item.role,
-      name: item.study_groups?.name || 'Учебная группа',
-      inviteCode: item.role === 'leader' ? (inviteByGroup.get(item.group_id) || null) : null,
-      joinedAt: item.joined_at
-    }));
-    await offlineSet(cacheKey, state.memberships);
-  } catch (error) {
-    const cached = await offlineGet(cacheKey);
-    if (!cached) throw error;
-    state.memberships = cached;
-    state.offline = true;
+  const { data, error } = await supabase.from('group_members')
+    .select('group_id, role, display_name, joined_at, study_groups(id, name)')
+    .eq('user_id', state.user.id);
+  if (error) throw error;
+  let inviteRows = [];
+  if ((data || []).some(item => item.role === 'leader')) {
+    const result = await supabase.rpc('get_my_group_invite_codes');
+    if (result.error) throw result.error;
+    inviteRows = result.data || [];
   }
+  const inviteByGroup = new Map(inviteRows.map(item => [item.group_id, item.code]));
+  state.memberships = (data || []).map(item => ({
+    id: item.group_id, groupId: item.group_id, role: item.role,
+    name: item.study_groups?.name || 'Учебная группа',
+    inviteCode: item.role === 'leader' ? (inviteByGroup.get(item.group_id) || null) : null,
+    joinedAt: item.joined_at
+  }));
 }
 
 const PRESENCE_IDLE_LIMIT_MS = 2 * 60 * 1000;
@@ -487,15 +467,8 @@ async function boot(user = null) {
     return renderAuth(state.authMode || 'login');
   }
   await ensureProfile(state.user);
-  let adminFlag = false;
-  try {
-    const result = await supabase.rpc('is_studium_admin');
-    if (result.error) throw result.error;
-    adminFlag = result.data === true;
-  } catch (error) {
-    if (!state.offline && navigator.onLine) throw error;
-    state.offline = true;
-  }
+  const { data: adminFlag, error: adminError } = await supabase.rpc('is_studium_admin');
+  if (adminError) throw adminError;
   // Keep the admin navigation visible for the designated account even if the RPC response is stale; database RLS remains the actual security boundary.
   state.isAdmin = adminFlag === true || state.user.uid === STUDIUM_ADMIN_ID;
   startPresenceTracking();
@@ -764,18 +737,9 @@ async function ensureTabData(tab = state.tab) {
         state.notifications = data || [];
         state.notificationReactions = reactions || [];
         if (state.role === 'leader') {
-          const receiptKey = 'user:' + userId + ':group:' + gid + ':announcement-receipts';
-          try {
-            const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: gid });
-            if (receiptsError) throw receiptsError;
-            state.announcementReadReceipts = receipts || [];
-            await offlineSet(receiptKey, state.announcementReadReceipts);
-          } catch (error) {
-            const cachedReceipts = await offlineGet(receiptKey);
-            if (!cachedReceipts) throw error;
-            state.announcementReadReceipts = cachedReceipts;
-            state.offline = true;
-          }
+          const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: gid });
+          if (receiptsError) throw receiptsError;
+          state.announcementReadReceipts = receipts || [];
         } else state.announcementReadReceipts = [];
       }
     })());
@@ -788,27 +752,15 @@ async function loadWorkspace() {
   if (!state.group?.id) return;
   await loadGroupMembers();
   await ensureTabData(state.tab);
-  const notificationCacheKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':notifications';
-  const reactionCacheKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':notification-reactions';
-  try {
-    const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
-      supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
-        .eq('group_id', state.group.id).eq('user_id', state.user.uid).order('created_at', { ascending: false }),
-      supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
-    ]);
-    if (inboxError) throw inboxError;
-    if (reactionError) throw reactionError;
-    state.notifications = inboxRows || [];
-    state.notificationReactions = reactionRows || [];
-    await offlineSet(notificationCacheKey, state.notifications);
-    await offlineSet(reactionCacheKey, state.notificationReactions);
-  } catch (error) {
-    const [cachedNotifications, cachedReactions] = await Promise.all([offlineGet(notificationCacheKey), offlineGet(reactionCacheKey)]);
-    if (!cachedNotifications && !cachedReactions) throw error;
-    state.notifications = cachedNotifications || [];
-    state.notificationReactions = cachedReactions || [];
-    state.offline = true;
-  }
+  const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
+    supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
+      .eq('group_id', state.group.id).eq('user_id', state.user.uid).order('created_at', { ascending: false }),
+    supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
+  ]);
+  if (inboxError) throw inboxError;
+  if (reactionError) throw reactionError;
+  state.notifications = inboxRows || [];
+  state.notificationReactions = reactionRows || [];
   // Show the newest unread student-facing notification whenever the workspace is entered.
   state.popupNotification = state.notifications.find(item =>
     !item.read_at &&
@@ -817,18 +769,9 @@ async function loadWorkspace() {
   ) || null;
   clearTimeout(state.notificationPopupTimer);
   if (state.role === 'leader') {
-    const receiptKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':announcement-receipts';
-    try {
-      const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
-      if (receiptsError) throw receiptsError;
-      state.announcementReadReceipts = receipts || [];
-      await offlineSet(receiptKey, state.announcementReadReceipts);
-    } catch (error) {
-      const cachedReceipts = await offlineGet(receiptKey);
-      if (!cachedReceipts) throw error;
-      state.announcementReadReceipts = cachedReceipts;
-      state.offline = true;
-    }
+          const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
+          if (receiptsError) throw receiptsError;
+          state.announcementReadReceipts = receipts || [];
   } else state.announcementReadReceipts = [];
 }
 
@@ -904,7 +847,7 @@ function renderWorkspace() {
   const settingsTabs = [navButton('appearance', 'appearance', 'Оформление'), navButton('install', 'install', 'Установить приложение')].join('');
   const adminTab = state.isAdmin ? navButton('admin', 'manage', 'Администрирование') : '';
 
-  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><div class="sidebar-brand-row"><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a><button type="button" class="support-trigger" data-action="support" aria-label="Поддержка" title="Поддержка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a2 2 0 0 0 2 2h2v-7H5a7 7 0 0 1 14 0h-2v7h2a2 2 0 0 0 2-2v-6a9 9 0 0 0-9-9Z"/><path d="M17 20c-1 1-2.5 1.5-5 1.5"/></svg></button></div><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div>' + (adminTab ? '<div class="nav-section admin-nav-section"><small>СИСТЕМА</small>' + adminTab + '</div>' : '') + '<div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTabs + '</div></nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost mobile-menu-button" data-action="menu" aria-label="Открыть меню"><span aria-hidden="true">☰</span></button><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a></header>' + (state.offline ? '<div class="offline-status" role="status"><span class="offline-status-dot"></span><span><strong>Офлайн-режим</strong> · показаны последние сохранённые данные. Изменения пока недоступны.</span></div>' : '') + '<div class="content">' + renderCurrentTab() + '</div></main></div>');
+  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><div class="sidebar-brand-row"><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a><button type="button" class="support-trigger" data-action="support" aria-label="Поддержка" title="Поддержка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a2 2 0 0 0 2 2h2v-7H5a7 7 0 0 1 14 0h-2v7h2a2 2 0 0 0 2-2v-6a9 9 0 0 0-9-9Z"/><path d="M17 20c-1 1-2.5 1.5-5 1.5"/></svg></button></div><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div>' + (adminTab ? '<div class="nav-section admin-nav-section"><small>СИСТЕМА</small>' + adminTab + '</div>' : '') + '<div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTabs + '</div></nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost mobile-menu-button" data-action="menu" aria-label="Открыть меню"><span aria-hidden="true">☰</span></button><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a></header>'<div class="content">' + renderCurrentTab() + '</div></main></div>');
 }
 
 function heading(eyebrow, title, subtitle, action = '') {
@@ -3847,9 +3790,6 @@ function sanitizeDocumentHtml(html) {
   return doc.body.innerHTML;
 }
 
-function offlineAttachmentKey(file) {
-  return [state.user?.uid || 'guest', state.group?.id || 'nogroup', file?.storagePath || ''].join(':');
-}
 function triggerFileDownload(blob, name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -3861,31 +3801,32 @@ function triggerFileDownload(blob, name) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-async function getHomeworkFileBlob(file) {
-  const key = offlineAttachmentKey(file);
-  const cached = await offlineFileGet(key);
-  if (cached?.blob) return { blob: cached.blob, cached: true };
-  if (!navigator.onLine) throw new Error('Файл не сохранён для офлайн-доступа. Подключись к интернету и скачай его заранее.');
-  const { data, error } = await supabase.storage.from('group-materials').createSignedUrl(file.storagePath, 600);
-  if (error) throw error;
-  const response = await fetch(data.signedUrl);
-  if (!response.ok) throw new Error('Не удалось загрузить файл.');
-  const blob = await response.blob();
-  await offlineFileSet(key, blob, file.name, blob.type);
-  return { blob, cached: false };
-}
 async function downloadHomeworkAttachment(file) {
   if (!file?.storagePath) return notify('Файл не найден.', 'error');
   try {
-    const { blob } = await getHomeworkFileBlob(file);
-    triggerFileDownload(blob, file.name || 'Домашнее задание');
-    notify('Файл сохранён в приложении и доступен офлайн.', 'success');
+    const { data, error } = await supabase.storage.from('group-materials')
+      .createSignedUrl(file.storagePath, 600, { download: file.name || true });
+    if (error) throw error;
+    const link = document.createElement('a');
+    link.href = data.signedUrl;
+    link.download = file.name || 'Домашнее задание';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   } catch (error) {
     notify(error.message || 'Не удалось скачать файл.', 'error');
   }
 }
 async function openHomeworkAttachment(file) {
   if (!file?.storagePath) return notify('Файл не найден.', 'error');
+  const bucket = supabase.storage.from('group-materials');
+  const [{ data, error }, { data: downloadData, error: downloadError }] = await Promise.all([
+    bucket.createSignedUrl(file.storagePath, 600),
+    bucket.createSignedUrl(file.storagePath, 600, { download: file.name || true })
+  ]);
+  if (error) return notify(error.message || 'Не удалось открыть файл.', 'error');
+  if (downloadError) return notify(downloadError.message || 'Не удалось подготовить скачивание.', 'error');
   const name = file.name || 'Вложение';
   const ext = name.split('.').pop().toLowerCase();
   const image = /^(png|jpe?g|webp|avif|gif|bmp)$/.test(ext);
@@ -3893,44 +3834,36 @@ async function openHomeworkAttachment(file) {
   const docx = ext === 'docx';
   const powerpoint = /^(ppt|pptx)$/.test(ext);
   const textFile = /^(txt|md|csv|json|log)$/.test(ext);
-  const preview = root.querySelector('.suggestion-image-preview');
-  preview?.remove();
+  root.querySelector('.suggestion-image-preview')?.remove();
   root.insertAdjacentHTML('beforeend',
     '<div class="suggestion-image-preview document-viewer" role="dialog" aria-modal="true" aria-label="Просмотр документа">' +
       '<button type="button" class="suggestion-image-backdrop" data-action="close-suggestion-image" aria-label="Закрыть просмотр"></button>' +
       '<section class="document-viewer-dialog">' +
         '<header class="document-viewer-toolbar"><strong title="' + esc(name) + '">' + esc(name) + '</strong>' +
-          '<div class="document-viewer-actions"><button type="button" class="document-viewer-download" data-action="download-opened-offline-file">↓ Скачать</button>' +
+          '<div class="document-viewer-actions"><a class="document-viewer-download" href="' + esc(downloadData.signedUrl) + '" download="' + esc(name) + '">↓ Скачать</a>' +
           '<button type="button" class="suggestion-image-close" data-action="close-suggestion-image" aria-label="Закрыть">×</button></div></header>' +
         '<div class="document-viewer-content" data-document-content><div class="document-viewer-loading">Загружаем документ…</div></div>' +
       '</section></div>');
   const content = root.querySelector('[data-document-content]');
   if (!content) return;
   try {
-    const { blob, cached } = await getHomeworkFileBlob(file);
-    const objectUrl = URL.createObjectURL(blob);
-    const downloadButton = root.querySelector('[data-action="download-opened-offline-file"]');
-    downloadButton?.addEventListener('click', () => triggerFileDownload(blob, name), { once: true });
-    if (image) {
-      content.innerHTML = '<img class="document-viewer-image" src="' + esc(objectUrl) + '" alt="' + esc(name) + '">';
-    } else if (pdf) {
-      content.innerHTML = '<iframe class="document-viewer-pdf" title="' + esc(name) + '" src="' + esc(objectUrl) + '#toolbar=1&navpanes=0"></iframe>';
-    } else if (docx) {
-      const mammoth = await loadMammoth();
-      const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+    if (image) content.innerHTML = '<img class="document-viewer-image" src="' + esc(data.signedUrl) + '" alt="' + esc(name) + '">';
+    else if (pdf) content.innerHTML = '<iframe class="document-viewer-pdf" title="' + esc(name) + '" src="' + esc(data.signedUrl) + '#toolbar=1&navpanes=0"></iframe>';
+    else if (docx) {
+      const [mammoth, response] = await Promise.all([loadMammoth(), fetch(data.signedUrl)]);
+      if (!response.ok) throw new Error('Не удалось загрузить документ DOCX.');
+      const result = await mammoth.convertToHtml({ arrayBuffer: await response.arrayBuffer() });
       content.innerHTML = '<article class="document-viewer-docx">' + sanitizeDocumentHtml(result.value) + '</article>';
     } else if (textFile) {
-      content.innerHTML = '<pre class="document-viewer-text">' + esc(await blob.text()) + '</pre>';
-    } else if (powerpoint && !cached) {
-      const officeViewerUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(objectUrl);
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error('Не удалось загрузить текстовый файл.');
+      content.innerHTML = '<pre class="document-viewer-text">' + esc(await response.text()) + '</pre>';
+    } else if (powerpoint) {
+      const officeViewerUrl = 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(data.signedUrl);
       content.innerHTML = '<iframe class="document-viewer-pdf document-viewer-office" title="' + esc(name) + '" src="' + esc(officeViewerUrl) + '" allowfullscreen></iframe>';
-    } else {
-      content.innerHTML = '<div class="document-viewer-unsupported">' +
-        (powerpoint ? 'Для просмотра презентации без интернета скачай файл и открой его в установленном приложении.' : 'Предпросмотр этого формата пока не поддерживается. Файл уже сохранён и доступен для скачивания.') +
-        '</div>';
-    }
+    } else content.innerHTML = '<div class="document-viewer-unsupported">Предпросмотр этого формата пока не поддерживается. Используй кнопку «Скачать».</div>';
   } catch (err) {
-    content.innerHTML = '<div class="document-viewer-unsupported">' + esc(err.message || 'Не удалось показать документ.') + '</div>';
+    content.innerHTML = '<div class="document-viewer-unsupported">' + esc(err.message || 'Не удалось показать документ.') + '<p>Попробуй скачать файл.</p></div>';
   }
 }
 
@@ -4416,11 +4349,6 @@ window.addEventListener('appinstalled', () => {
 });
 
 function start() {
-  window.addEventListener('offline', () => { state.offline = true; if (state.group) renderWorkspace(); });
-  window.addEventListener('online', () => { state.offline = false; if (state.group) renderWorkspace(); });
-  window.addEventListener('studium:offline-cache-hit', () => {
-    if (!state.offline) { state.offline = true; if (state.group) renderWorkspace(); }
-  });
   applyTheme(state.theme);
   if (!start.clockRefresh) {
     start.clockRefresh = setInterval(() => {
