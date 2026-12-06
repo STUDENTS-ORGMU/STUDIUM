@@ -3946,3 +3946,69 @@ body{
     -webkit-backdrop-filter:blur(24px) saturate(160%);
   }
 }
+
+
+/* Increase glass visibility in light appearance */
+:root:not([data-theme="dark"]){
+  --glass-fill:rgba(255,255,255,.58);
+  --glass-fill-strong:rgba(255,255,255,.72);
+  --glass-border:rgba(255,255,255,.9);
+  --glass-shadow:0 14px 38px rgba(58,76,65,.105),inset 0 1px 0 rgba(255,255,255,.96);
+}
+:root:not([data-theme="dark"]) body{
+  background:
+    radial-gradient(ellipse at 10% 12%,rgba(151,190,169,.36),transparent 42%),
+    radial-gradient(ellipse at 88% 16%,rgba(157,178,211,.32),transparent 38%),
+    radial-gradient(ellipse at 55% 88%,rgba(220,194,158,.28),transparent 44%),
+    linear-gradient(135deg,#f3f6f2 0%,#edf1ee 48%,#f4f2ed 100%);
+  background-attachment:fixed;
+}
+:root:not([data-theme="dark"]) .panel,
+:root:not([data-theme="dark"]) .stats article,
+:root:not([data-theme="dark"]) .task-card,
+:root:not([data-theme="dark"]) .history>div,
+:root:not([data-theme="dark"]) .lesson,
+:root:not([data-theme="dark"]) .schedule-summary article,
+:root:not([data-theme="dark"]) .material-row,
+:root:not([data-theme="dark"]) .admin-online-user,
+:root:not([data-theme="dark"]) .duties-mode-card,
+:root:not([data-theme="dark"]) .install-status,
+:root:not([data-theme="dark"]) .attendance-report-toolbar,
+:root:not([data-theme="dark"]) .attendance-register,
+:root:not([data-theme="dark"]) .attendance-lesson-card,
+:root:not([data-theme="dark"]) .attendance-person-row,
+:root:not([data-theme="dark"]) .attendance-subpart,
+:root:not([data-theme="dark"]) .attendance-part-tab{
+  background:rgba(255,255,255,.56);
+  border-color:rgba(255,255,255,.92);
+  box-shadow:0 14px 38px rgba(56,73,62,.09),inset 0 1px 0 rgba(255,255,255,.98);
+  backdrop-filter:blur(22px) saturate(165%);
+  -webkit-backdrop-filter:blur(22px) saturate(165%);
+}
+:root:not([data-theme="dark"]) .sidebar,
+:root:not([data-theme="dark"]) .mobile-head{
+  background:rgba(255,255,255,.68);
+  border-color:rgba(255,255,255,.92);
+  backdrop-filter:blur(26px) saturate(170%);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);
+}
+:root:not([data-theme="dark"]) .group-box{
+  background:rgba(255,255,255,.66);
+  border-color:rgba(255,255,255,.96);
+  box-shadow:0 10px 28px rgba(56,73,62,.08),inset 0 1px 0 #fff;
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+}
+:root:not([data-theme="dark"]) .btn.secondary,
+:root:not([data-theme="dark"]) .btn.ghost{
+  background:rgba(255,255,255,.62);
+  border-color:rgba(255,255,255,.95);
+  box-shadow:0 5px 16px rgba(56,73,62,.07),inset 0 1px 0 #fff;
+}
+:root:not([data-theme="dark"]) .sidebar nav button.active{
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(255,255,255,.95);
+  color:var(--ink);
+  box-shadow:0 5px 18px rgba(56,73,62,.09),inset 0 1px 0 #fff;
+}
+:root:not([data-theme="dark"]) .sidebar nav button.active .sidebar-icon{color:var(--ink)}
