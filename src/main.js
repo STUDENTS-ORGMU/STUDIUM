@@ -730,6 +730,8 @@ async function ensureTabData(tab = state.tab) {
     })());
   }
   if (tab === 'library') {
+    add('lessons', query(lessonsRef, orderBy('weekday', 'asc'), orderBy('weekNumber', 'asc'), orderBy('startsAt', 'asc')), 'Предметы для библиотеки',
+      snapshot => { state.lessons = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
     add('materials', query(materialsRef, orderBy('createdAt', 'desc')), 'Материалы группы',
       snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
   }
