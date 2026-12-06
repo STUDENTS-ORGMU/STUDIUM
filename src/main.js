@@ -1267,8 +1267,7 @@ async function submitAnnouncement(form) {
 
 
 function dutyLessonLabel(lesson) {
-  const days = ['','Пн','Вт','Ср','Чт','Пт','Сб'];
-  return (lesson.subject || 'Пара') + ' · ' + (days[Number(lesson.weekday)] || '') + ' ' + (lesson.startsAt || '');
+  return lesson.subject || 'Пара';
 }
 function dutyQueues(config = state.dutyConfig) {
   if (!config) return [];
