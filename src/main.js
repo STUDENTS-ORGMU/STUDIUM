@@ -370,6 +370,11 @@ function startPresenceTracking() {
     if (document.visibilityState === 'visible') {
       state.presenceLastActivityAt = Date.now();
       heartbeatPresence();
+      // Show notifications received while the user was on another tab,
+      // without polling or redrawing the page in the background.
+      if (state.popupNotification && state.user?.uid && state.group?.id) {
+        renderWorkspace();
+      }
     }
   };
   document.addEventListener('visibilitychange', state.presenceVisibilityHandler);
@@ -498,7 +503,9 @@ function subscribeToLiveHomework() {
       state.notifications = [item, ...state.notifications].slice(0, 100);
       state.popupNotification = item;
       clearTimeout(state.notificationPopupTimer);
-      renderWorkspace();
+      // Do not redraw the app while its browser tab is in the background.
+      // Keep the notification queued and display it when the user returns.
+      if (document.visibilityState === 'visible') renderWorkspace();
     })
     .subscribe(status => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
