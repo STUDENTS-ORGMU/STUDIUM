@@ -1296,7 +1296,7 @@ function renderDuties() {
   if (!queues.length) return heading('ГРУППА', 'Дежурства', 'Настройки очереди не содержат выбранных пар.') + empty('Нет выбранных пар', 'Староста может изменить настройки дежурств.');
   if (!queues.some(item => item.key === state.selectedDutyKey)) state.selectedDutyKey = queues[0].key;
   const active = queues.find(item => item.key === state.selectedDutyKey) || queues[0];
-  const members = state.groupMembers.filter(item => !isAttendanceExcludedMember(item));
+  const members = state.groupMembers;
   const completed = new Set(active.data.completedIds || []);
   const history = active.data.history || [];
   const tabs = queues.map(item => '<button class="duties-tab ' + (item.key === active.key ? 'active' : '') + '" data-duty-select="' + esc(item.key) + '">' + esc(item.label) + '</button>').join('');
