@@ -3836,237 +3836,142 @@ html .student-attendance-page .attendance-choice{
 @media(max-width:600px){.install-app-panel{padding:17px}.install-platform-tabs{width:100%}.install-platform-tabs button{flex:1;padding-inline:10px}}
 
 
-/* STUDIUM glass surfaces — subtle frosted-glass treatment */
+
+
+/* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/good-mouse-67
+   MIT License, Copyright (c) adamgiebl (Adam Giebl) */
+
+/* STUDIUM neumorphic controls — palette and mode aware */
 :root{
-  --glass-fill:color-mix(in srgb,var(--paper) 76%,transparent);
-  --glass-fill-strong:color-mix(in srgb,var(--paper) 88%,transparent);
-  --glass-border:color-mix(in srgb,#fff 72%,var(--line));
-  --glass-shadow:0 12px 34px rgba(28,35,31,.075),inset 0 1px 0 rgba(255,255,255,.72);
+  --neu-surface:var(--paper);
+  --neu-shadow:color-mix(in srgb,var(--ink) 16%,transparent);
+  --neu-highlight:color-mix(in srgb,#fff 88%,var(--paper));
+  --neu-border:color-mix(in srgb,var(--ink) 9%,var(--paper));
+  --neu-text:var(--ink);
+  --neu-inset-dark:color-mix(in srgb,var(--ink) 22%,transparent);
 }
-body{
-  background:
-    radial-gradient(ellipse at 12% 8%,rgba(198,218,207,.32),transparent 38%),
-    radial-gradient(ellipse at 88% 18%,rgba(210,218,231,.28),transparent 34%),
-    radial-gradient(ellipse at 55% 92%,rgba(226,219,204,.22),transparent 40%),
-    var(--bg);
-  background-attachment:fixed;
+:root[data-theme-mode="dark"]{
+  --neu-surface:color-mix(in srgb,var(--paper) 86%,var(--bg));
+  --neu-shadow:rgba(0,0,0,.42);
+  --neu-highlight:color-mix(in srgb,var(--paper) 22%,var(--bg));
+  --neu-border:color-mix(in srgb,var(--theme-accent) 32%,var(--line));
+  --neu-text:var(--ink);
+  --neu-inset-dark:rgba(0,0,0,.38);
 }
-.layout{background:transparent}
-.sidebar{
-  background:var(--glass-fill-strong);
-  border-right-color:rgba(255,255,255,.72);
-  box-shadow:8px 0 32px rgba(24,35,29,.035);
+.btn,
+.sidebar nav button,
+.appearance-mode-switch button,
+.install-platform-tabs button,
+.duties-mode-card,
+.duties-tab,
+.theme-option,
+.material-arrow-button,
+.install-now-button,
+button.icon-button,
+button.action-button{
+  background:var(--neu-surface);
+  color:var(--neu-text);
+  border:1px solid var(--neu-border);
+  box-shadow:5px 5px 10px var(--neu-shadow),-5px -5px 10px var(--neu-highlight);
+  transition:box-shadow .2s ease,background-color .2s ease,border-color .2s ease,transform .2s ease,color .2s ease;
 }
-.group-box,.panel,.stats article,.task-card,.history>div,.lesson,
-.schedule-summary article,.material-row,.admin-online-user,
-.duties-mode-card,.duties-tab,.install-status,.install-note,
-.attendance-report-toolbar,.attendance-register,.attendance-lesson-card,
-.attendance-person-row,.attendance-subpart,.attendance-part-tab{
-  background:var(--glass-fill);
-  border-color:var(--glass-border);
-  box-shadow:var(--glass-shadow);
-}
-.group-box{background:var(--glass-fill-strong)}
-.panel{box-shadow:0 14px 38px rgba(28,35,31,.055),inset 0 1px 0 rgba(255,255,255,.75)}
-.task-card,.lesson,.material-row,.schedule-summary article{backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}
-.sidebar nav button:hover{background:rgba(255,255,255,.52)}
-.sidebar nav button.active{
-  background:color-mix(in srgb,var(--theme-accent,var(--ink)) 10%,var(--glass-fill-strong));
-  color:var(--ink);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.62),0 4px 14px rgba(28,35,31,.06);
-}
-.sidebar nav button.active .sidebar-icon{color:var(--ink)}
-.mobile-head{
-  background:var(--glass-fill-strong);
-  border-bottom-color:var(--glass-border);
-  box-shadow:0 6px 22px rgba(28,35,31,.045);
-  backdrop-filter:blur(20px) saturate(155%);
-  -webkit-backdrop-filter:blur(20px) saturate(155%);
-}
-.btn.secondary,.btn.ghost{
-  background:var(--glass-fill);
-  border-color:var(--glass-border);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 12px rgba(28,35,31,.045);
-  backdrop-filter:blur(12px) saturate(140%);
-  -webkit-backdrop-filter:blur(12px) saturate(140%);
+.btn{
+  border-radius:999px;
 }
 .btn.primary{
-  background:linear-gradient(135deg,color-mix(in srgb,var(--theme-accent,var(--ink)) 90%,white),var(--theme-accent,var(--ink)));
-  box-shadow:0 5px 16px color-mix(in srgb,var(--theme-accent,var(--ink)) 18%,transparent),inset 0 1px 0 rgba(255,255,255,.2);
+  background:color-mix(in srgb,var(--theme-accent) 88%,var(--paper));
+  color:var(--paper);
+  border-color:color-mix(in srgb,var(--theme-accent) 70%,var(--ink));
+  box-shadow:5px 5px 10px var(--neu-shadow),-4px -4px 9px color-mix(in srgb,var(--theme-accent) 24%,var(--neu-highlight));
 }
-.btn.secondary:hover,.btn.ghost:hover{background:var(--glass-fill-strong);transform:translateY(-1px)}
-.form input,.form textarea,.form select,.field-label select{
-  background:color-mix(in srgb,var(--paper) 78%,transparent);
-  border-color:var(--glass-border);
-  box-shadow:inset 0 1px 3px rgba(25,35,29,.035);
+.btn.primary:hover{
+  background:color-mix(in srgb,var(--theme-accent) 78%,var(--ink));
 }
-.switch,.install-platform-tabs,.auth-recovery-links{
-  background:color-mix(in srgb,var(--soft) 72%,transparent);
-  border:1px solid var(--glass-border);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
+.btn.secondary,.btn.ghost{
+  background:var(--neu-surface);
+  color:var(--neu-text);
+  border-color:var(--neu-border);
 }
-.switch button.active,.install-platform-tabs button.active{
-  background:var(--glass-fill-strong);
-  box-shadow:0 3px 12px rgba(25,35,29,.075),inset 0 1px 0 rgba(255,255,255,.8);
+.btn.danger{
+  background:color-mix(in srgb,var(--red) 9%,var(--neu-surface));
+  color:var(--red);
+  border-color:color-mix(in srgb,var(--red) 22%,var(--neu-border));
 }
-.duties-mode-card:hover,.duties-mode-card.selected,.duties-tab.active{
-  background:color-mix(in srgb,var(--theme-accent,var(--ink)) 12%,var(--glass-fill-strong));
-  color:var(--ink);
-  border-color:var(--glass-border);
+.btn:not(:disabled):hover,
+.sidebar nav button:not(.active):hover,
+.appearance-mode-switch button:not(.active):hover,
+.install-platform-tabs button:not(.active):hover,
+.duties-mode-card:hover,
+.duties-tab:not(.active):hover,
+.theme-option:hover,
+.material-arrow-button:hover{
+  box-shadow:inset 2px 2px 5px var(--neu-inset-dark),inset -2px -2px 5px var(--neu-highlight),2px 2px 5px var(--neu-shadow),-2px -2px 5px var(--neu-highlight);
 }
-.duties-tab.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 12px rgba(25,35,29,.06)}
-#toast{
-  background:rgba(25,31,28,.82);
-  border:1px solid rgba(255,255,255,.2);
-  box-shadow:0 12px 35px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.16);
-  backdrop-filter:blur(18px) saturate(145%);
-  -webkit-backdrop-filter:blur(18px) saturate(145%);
+.btn:not(:disabled):active,
+.sidebar nav button:active,
+.appearance-mode-switch button:active,
+.install-platform-tabs button:active,
+.duties-mode-card:active,
+.duties-tab:active,
+.theme-option:active,
+.material-arrow-button:active{
+  transform:translateY(1px);
+  box-shadow:inset 4px 4px 9px var(--neu-inset-dark),inset -4px -4px 9px var(--neu-highlight);
 }
-#toast[data-kind=error]{background:rgba(120,39,39,.88)}
-#toast[data-kind=success]{background:rgba(31,94,64,.88)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .sidebar,.mobile-head,.btn.secondary,.btn.ghost,#toast{background:var(--paper)}
+.btn:focus-visible,
+.sidebar nav button:focus-visible,
+.appearance-mode-switch button:focus-visible,
+.install-platform-tabs button:focus-visible,
+.duties-mode-card:focus-visible,
+.duties-tab:focus-visible,
+.theme-option:focus-visible,
+.material-arrow-button:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--theme-accent) 68%,transparent);
+  outline-offset:3px;
+  box-shadow:inset 2px 2px 5px var(--neu-inset-dark),inset -2px -2px 5px var(--neu-highlight),2px 2px 5px var(--neu-shadow),-2px -2px 5px var(--neu-highlight);
 }
-@media(prefers-reduced-motion:no-preference){
-  .panel,.stats article,.task-card,.lesson,.material-row,.schedule-summary article,.group-box{
-    transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease;
+.btn:disabled,button:disabled{
+  box-shadow:none;
+  opacity:.5;
+  cursor:not-allowed;
+}
+.sidebar nav button{
+  border-color:transparent;
+  box-shadow:none;
+  background:transparent;
+}
+.sidebar nav button.active{
+  background:var(--neu-surface);
+  color:var(--neu-text);
+  border-color:var(--neu-border);
+  box-shadow:inset 3px 3px 6px var(--neu-inset-dark),inset -3px -3px 6px var(--neu-highlight);
+}
+.sidebar nav button.active .sidebar-icon{color:var(--neu-text)}
+.appearance-mode-switch button,.install-platform-tabs button{
+  border-color:transparent;
+  box-shadow:none;
+  background:transparent;
+}
+.appearance-mode-switch button.active,.install-platform-tabs button.active{
+  background:var(--neu-surface);
+  color:var(--neu-text);
+  border-color:var(--neu-border);
+  box-shadow:inset 3px 3px 6px var(--neu-inset-dark),inset -3px -3px 6px var(--neu-highlight);
+}
+.duties-mode-card.selected,.duties-tab.active,.theme-option.active{
+  border-color:color-mix(in srgb,var(--theme-accent) 62%,var(--neu-border));
+  box-shadow:inset 3px 3px 6px var(--neu-inset-dark),inset -3px -3px 6px var(--neu-highlight);
+}
+.material-arrow-button .material-arrow-overlay{
+  border-radius:inherit;
+}
+.material-arrow-button:hover .material-arrow-overlay,
+.material-arrow-button:focus-visible .material-arrow-overlay{
+  transform:translateX(0);
+}
+@media(prefers-reduced-motion:reduce){
+  .btn,.sidebar nav button,.appearance-mode-switch button,.install-platform-tabs button,
+  .duties-mode-card,.duties-tab,.theme-option,.material-arrow-button{
+    transition:none;
   }
-  .task-card:hover,.material-row:hover,.admin-online-user:hover{
-    transform:translateY(-2px);
-    box-shadow:0 16px 38px rgba(28,35,31,.095),inset 0 1px 0 rgba(255,255,255,.78);
-  }
 }
-@media(max-width:760px){
-  .sidebar{
-    background:var(--glass-fill-strong);
-    border-right-color:var(--glass-border);
-    box-shadow:14px 0 40px rgba(20,30,24,.13);
-    backdrop-filter:blur(24px) saturate(160%);
-    -webkit-backdrop-filter:blur(24px) saturate(160%);
-  }
-}
-
-
-/* Increase glass visibility in light appearance */
-:root[data-theme-mode="light"]{
-  --glass-fill:rgba(255,255,255,.58);
-  --glass-fill-strong:rgba(255,255,255,.72);
-  --glass-border:rgba(255,255,255,.9);
-  --glass-shadow:0 14px 38px rgba(58,76,65,.105),inset 0 1px 0 rgba(255,255,255,.96);
-}
-:root[data-theme-mode="light"] body{
-  background:
-    radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--theme-accent) 10%,transparent),transparent 43%),
-    radial-gradient(ellipse at 88% 18%,color-mix(in srgb,var(--theme-accent) 7%,transparent),transparent 40%),
-    linear-gradient(135deg,color-mix(in srgb,var(--bg) 92%,white),var(--bg) 58%,color-mix(in srgb,var(--bg) 94%,var(--theme-accent)));
-  background-attachment:fixed;
-}
-:root[data-theme-mode="light"] .panel,
-:root[data-theme-mode="light"] .stats article,
-:root[data-theme-mode="light"] .task-card,
-:root[data-theme-mode="light"] .history>div,
-:root[data-theme-mode="light"] .lesson,
-:root[data-theme-mode="light"] .schedule-summary article,
-:root[data-theme-mode="light"] .material-row,
-:root[data-theme-mode="light"] .admin-online-user,
-:root[data-theme-mode="light"] .duties-mode-card,
-:root[data-theme-mode="light"] .install-status,
-:root[data-theme-mode="light"] .attendance-report-toolbar,
-:root[data-theme-mode="light"] .attendance-register,
-:root[data-theme-mode="light"] .attendance-lesson-card,
-:root[data-theme-mode="light"] .attendance-person-row,
-:root[data-theme-mode="light"] .attendance-subpart,
-:root[data-theme-mode="light"] .attendance-part-tab{
-  background:rgba(255,255,255,.56);
-  border-color:rgba(255,255,255,.92);
-  box-shadow:0 14px 38px rgba(56,73,62,.09),inset 0 1px 0 rgba(255,255,255,.98);
-  backdrop-filter:blur(22px) saturate(165%);
-  -webkit-backdrop-filter:blur(22px) saturate(165%);
-}
-:root[data-theme-mode="light"] .sidebar,
-:root[data-theme-mode="light"] .mobile-head{
-  background:rgba(255,255,255,.68);
-  border-color:rgba(255,255,255,.92);
-  backdrop-filter:blur(26px) saturate(170%);
-  -webkit-backdrop-filter:blur(26px) saturate(170%);
-}
-:root[data-theme-mode="light"] .group-box{
-  background:rgba(255,255,255,.66);
-  border-color:rgba(255,255,255,.96);
-  box-shadow:0 10px 28px rgba(56,73,62,.08),inset 0 1px 0 #fff;
-  backdrop-filter:blur(20px) saturate(160%);
-  -webkit-backdrop-filter:blur(20px) saturate(160%);
-}
-:root[data-theme-mode="light"] .btn.secondary,
-:root[data-theme-mode="light"] .btn.ghost{
-  background:rgba(255,255,255,.62);
-  border-color:rgba(255,255,255,.95);
-  box-shadow:0 5px 16px rgba(56,73,62,.07),inset 0 1px 0 #fff;
-}
-:root[data-theme-mode="light"] .sidebar nav button.active{
-  background:rgba(255,255,255,.78);
-  border:1px solid rgba(255,255,255,.95);
-  color:var(--ink);
-  box-shadow:0 5px 18px rgba(56,73,62,.09),inset 0 1px 0 #fff;
-}
-:root[data-theme-mode="light"] .sidebar nav button.active .sidebar-icon{color:var(--ink)}
-
-
-/* Dark-mode glass and palette-aware background */
-:root[data-theme-mode="dark"]{
-  --glass-fill:rgba(30,34,38,.58);
-  --glass-fill-strong:rgba(25,29,33,.76);
-  --glass-border:color-mix(in srgb,var(--theme-accent) 28%,rgba(255,255,255,.16));
-  --glass-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09);
-}
-:root[data-theme-mode="dark"] body{
-  background:
-    radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--theme-accent) 22%,transparent),transparent 44%),
-    radial-gradient(ellipse at 88% 18%,color-mix(in srgb,var(--theme-accent) 14%,transparent),transparent 42%),
-    linear-gradient(135deg,color-mix(in srgb,var(--bg) 90%,var(--theme-accent)),var(--bg) 58%,color-mix(in srgb,var(--bg) 92%,black));
-  background-attachment:fixed;
-}
-:root[data-theme-mode="dark"] .panel,
-:root[data-theme-mode="dark"] .stats article,
-:root[data-theme-mode="dark"] .task-card,
-:root[data-theme-mode="dark"] .history>div,
-:root[data-theme-mode="dark"] .lesson,
-:root[data-theme-mode="dark"] .schedule-summary article,
-:root[data-theme-mode="dark"] .material-row,
-:root[data-theme-mode="dark"] .admin-online-user,
-:root[data-theme-mode="dark"] .duties-mode-card,
-:root[data-theme-mode="dark"] .install-status,
-:root[data-theme-mode="dark"] .attendance-report-toolbar,
-:root[data-theme-mode="dark"] .attendance-register,
-:root[data-theme-mode="dark"] .attendance-lesson-card,
-:root[data-theme-mode="dark"] .attendance-person-row,
-:root[data-theme-mode="dark"] .attendance-subpart,
-:root[data-theme-mode="dark"] .attendance-part-tab{
-  background:var(--glass-fill);
-  border-color:var(--glass-border);
-  box-shadow:var(--glass-shadow);
-  backdrop-filter:blur(22px) saturate(145%);
-  -webkit-backdrop-filter:blur(22px) saturate(145%);
-}
-:root[data-theme-mode="dark"] .sidebar,
-:root[data-theme-mode="dark"] .mobile-head,
-:root[data-theme-mode="dark"] .group-box{
-  background:var(--glass-fill-strong);
-  border-color:var(--glass-border);
-  box-shadow:var(--glass-shadow);
-  backdrop-filter:blur(26px) saturate(150%);
-  -webkit-backdrop-filter:blur(26px) saturate(150%);
-}
-:root[data-theme-mode="dark"] .btn.secondary,
-:root[data-theme-mode="dark"] .btn.ghost{
-  background:var(--glass-fill);
-  border-color:var(--glass-border);
-  color:var(--ink);
-}
-:root[data-theme-mode="dark"] .sidebar nav button.active{
-  background:color-mix(in srgb,var(--theme-accent) 24%,var(--glass-fill-strong));
-  color:var(--ink);
-  border:1px solid var(--glass-border);
-}
-:root[data-theme-mode="dark"] .sidebar nav button.active .sidebar-icon{color:var(--ink)}
