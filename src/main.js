@@ -671,6 +671,7 @@ async function ensureTabData(tab = state.tab) {
   const wantsModeration = tab === 'moderation' && isLeader;
   const wantsAttendance = tab === 'attendance';
   if (wantsOverview || wantsDeadlines || wantsSchedule) {
+    jobs.push(loadGroupMembers());
     add('taskComments', query(taskCommentsRef, orderBy('createdAt', 'asc')), 'Комментарии к ДЗ',
       snapshot => { state.taskComments = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
     add('tasks', query(tasksRef, orderBy('lessonDate', 'asc')), 'Домашние задания',
@@ -905,7 +906,7 @@ function renderMaterialItem(item) {
       ? '<a class="btn ghost material-open material-arrow-button" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer"><span class="material-arrow-overlay" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="material-arrow-label">Открыть ссылку</span><span class="material-arrow-spacer" aria-hidden="true">Открыть ссылку</span></a>'
       : '<span class="material-invalid-link">Некорректная ссылка</span>');
   return '<article class="material-row"><span class="material-icon">' + (isFile ? '↧' : '↗') + '</span>' +
-    '<div class="material-copy"><strong>' + esc(item.title) + '</strong>' +
+    '<div class="material-copy">' + (item.subject ? '<span class="subject-tag">' + esc(item.subject) + '</span>' : '') + '<strong>' + esc(item.title) + '</strong>' +
     '<small>' + esc(detail) + ' · ' + materialDateLabel(item.createdAt) + '</small>' +
     (item.description ? '<p>' + esc(item.description) + '</p>' : '') + '</div>' +
     '<div class="material-actions">' + action +
@@ -1942,6 +1943,8 @@ function renderHomeworkPanel() {
     ? '<p class="muted homework-context">Показаны задания только к выбранной паре. Нажми другую пару выше, чтобы переключить список.</p>'
     : '<p class="muted homework-context">Выбери пару в расписании выше, чтобы отфильтровать ДЗ по конкретному занятию. Пока показаны все задания группы.</p>';
   const filters = '<div class="content-search"><input type="search" data-homework-search value="' + esc(state.homeworkSearch) + '" placeholder="Поиск по домашним заданиям…"><select data-homework-subject><option value="">Все предметы</option>' + subjects.map(subject => '<option value="' + esc(subject) + '" ' + (state.homeworkSubjectFilter === subject ? 'selected' : '') + '>' + esc(subject) + '</option>').join('') + '</select></div>';
+  const rejectedProposals = state.suggestions.filter(item => item.status === 'rejected');
+  const rejectedMarkup = rejectedProposals.length ? '<section class="rejected-proposals"><h3>Отклонённые предложения</h3>' + rejectedProposals.map(item => '<article><strong>' + esc(item.title || 'Предложение ДЗ') + '</strong>' + (item.subject ? '<span class="subject-tag">' + esc(item.subject) + '</span>' : '') + '<small>Отклонено старостой</small>' + (item.rejectionReason ? '<p>Причина: ' + esc(item.rejectionReason) + '</p>' : '<p class="muted">Староста не указал причину отказа.</p>') + '</article>').join('') + '</section>' : '';
   const taskContent = filteredTasks.length
     ? taskCards(filteredTasks)
     : empty(visibleTasks.length ? 'Ничего не найдено' : (selectedLesson ? 'К этой паре пока нет заданий' : 'Пока нет домашних заданий'),
@@ -1950,7 +1953,7 @@ function renderHomeworkPanel() {
   // removes the compose form automatically as soon as a task is published.
   const compose = selectedLesson && visibleTasks.length === 0 ? taskForm(selectedLesson) : '';
   return '<section class="homework-section" id="homework-panel"><div class="homework-heading"><div><p class="eyebrow">ПОСЛЕ РАСПИСАНИЯ</p><h2>' + esc(selectedName) + '</h2></div>' + resetButton + '</div>' +
-    pairLabel + filters + taskContent + compose + '</section>';
+    pairLabel + filters + rejectedMarkup + taskContent + compose + '</section>';
 }
 
 function renderTasks() {
