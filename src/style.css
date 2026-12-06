@@ -2907,65 +2907,6 @@ html .student-attendance-page .attendance-choice{
 }
 
 
-/* Liquid-glass treatment limited to the Support & social dialog */
-.support-overlay{
-  background:rgba(12,18,16,.42);
-  -webkit-backdrop-filter:blur(10px) saturate(145%);
-  backdrop-filter:blur(10px) saturate(145%);
-}
-.support-dialog{
-  background:linear-gradient(145deg,
-    color-mix(in srgb,var(--paper) 78%,transparent),
-    color-mix(in srgb,var(--paper) 62%,transparent)) !important;
-  border:1px solid color-mix(in srgb,var(--ink) 16%,transparent) !important;
-  box-shadow:0 28px 90px rgba(0,0,0,.24),
-    inset 0 1px 0 color-mix(in srgb,#fff 68%,transparent),
-    inset 0 -1px 0 color-mix(in srgb,var(--ink) 5%,transparent);
-  -webkit-backdrop-filter:blur(28px) saturate(180%);
-  backdrop-filter:blur(28px) saturate(180%);
-}
-.support-link{
-  background:color-mix(in srgb,var(--paper) 46%,transparent);
-  border-color:color-mix(in srgb,var(--ink) 13%,transparent);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 52%,transparent);
-  -webkit-backdrop-filter:blur(14px) saturate(160%);
-  backdrop-filter:blur(14px) saturate(160%);
-}
-.support-link:hover{
-  background:color-mix(in srgb,var(--paper) 64%,transparent);
-  border-color:var(--green);
-}
-.support-close{
-  background:color-mix(in srgb,var(--paper) 58%,transparent);
-  border-color:color-mix(in srgb,var(--ink) 14%,transparent);
-  -webkit-backdrop-filter:blur(12px);
-  backdrop-filter:blur(12px);
-}
-:root[data-theme-mode="dark"] .support-dialog{
-  background:linear-gradient(145deg,
-    rgba(43,58,48,.82),rgba(25,36,29,.72)) !important;
-  border-color:rgba(226,241,230,.18) !important;
-  box-shadow:0 28px 90px rgba(0,0,0,.48),
-    inset 0 1px 0 rgba(255,255,255,.16);
-}
-:root[data-theme-mode="dark"] .support-link{
-  background:rgba(255,255,255,.055);
-  border-color:rgba(226,241,230,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-}
-:root[data-theme-mode="dark"] .support-link:hover{
-  background:rgba(255,255,255,.10);
-}
-:root[data-theme-mode="dark"] .support-close{
-  background:rgba(255,255,255,.08);
-  border-color:rgba(226,241,230,.16);
-}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .support-dialog{background:var(--paper) !important}
-  .support-link{background:var(--soft)}
-}
-
-
 /* Deadlines calendar — split layout inspired by the reference */
 .deadline-workspace{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(340px,.92fr);gap:22px;align-items:start;margin:8px 0 30px}
 .deadline-workspace .deadline-calendar-panel{min-width:0;margin:0;padding:22px;border-radius:18px;background:linear-gradient(145deg,#f1efff 0%,#f8f8ff 55%,#eef5ff 100%);border:1px solid #e6e2fb;box-shadow:0 10px 28px #26205b0a}
