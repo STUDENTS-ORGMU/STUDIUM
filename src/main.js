@@ -691,6 +691,19 @@ async function ensureTabData(tab = state.tab) {
     jobs.push((async () => {
       const snap = await getDoc(groupDocument('duties', 'config'));
       state.dutyConfig = snap.exists() ? snap.data() : null;
+      if (state.dutyConfig?.queues) {
+        let hadHistory = false;
+        for (const queue of Object.values(state.dutyConfig.queues)) {
+          if (Object.prototype.hasOwnProperty.call(queue || {}, 'history')) {
+            delete queue.history;
+            hadHistory = true;
+          }
+        }
+        if (hadHistory) {
+          state.dutyConfig.updatedAt = new Date().toISOString();
+          await setDoc(groupDocument('duties', 'config'), state.dutyConfig);
+        }
+      }
     })());
   }
   if (tab === 'library') {
@@ -1294,7 +1307,7 @@ function dutyQueues(config = state.dutyConfig) {
   const keys = config.mode === 'weekly' ? ['weekly'] : (config.selectedLessonIds || []);
   return keys.map(key => {
     const lesson = state.lessons.find(item => item.id === key);
-    return { key, label: key === 'weekly' ? 'Общая очередь' : (lesson ? dutyLessonLabel(lesson) : 'Пара из расписания'), data: config.queues?.[key] || { round: 1, completedIds: [], history: [] } };
+    return { key, label: key === 'weekly' ? 'Общая очередь' : (lesson ? dutyLessonLabel(lesson) : 'Пара из расписания'), data: config.queues?.[key] || { round: 1, completedIds: [] } };
   });
 }
 function renderDuties() {
@@ -1317,7 +1330,6 @@ function renderDuties() {
   const active = queues.find(item => item.key === state.selectedDutyKey) || queues[0];
   const members = state.groupMembers;
   const completed = new Set(active.data.completedIds || []);
-  const history = active.data.history || [];
   const tabs = queues.map(item => '<button class="duties-tab ' + (item.key === active.key ? 'active' : '') + '" data-duty-select="' + esc(item.key) + '">' + esc(item.label) + '</button>').join('');
   const rows = members.map((member, index) => {
     const name = member.reactionDisplayName || member.displayName || member.fullName || 'Участник';
@@ -1331,14 +1343,13 @@ function renderDuties() {
     '<div class="duties-progress"><span style="width:' + (members.length ? Math.round(doneCount / members.length * 100) : 0) + '%"></span></div>' +
     '<div class="duties-table-head"><span>№</span><span>Студент</span><span>Отметка</span></div><div class="duties-student-list">' + (rows || '<p class="muted">В группе пока нет студентов.</p>') + '</div>' +
     (doneCount === members.length && members.length ? '<p class="notice">Все студенты отмечены. Следующий круг начнётся автоматически при следующем обновлении.</p>' : '') +
-    '<section class="duties-history"><h3>История кругов</h3>' + (history.length ? history.slice().reverse().map(round => '<details class="duties-history-item"><summary>' + round.round + ' круг · ' + (round.completedAt ? dateText(round.completedAt) : 'завершён') + ' · ' + (round.names || []).length + ' отметок</summary><p>' + esc((round.names || []).join(', ')) + '</p></details>').join('') : '<p class="muted">Завершённых кругов пока нет.</p>') + '</section>' +
     (isLeader ? '<button class="btn ghost duties-edit" data-action="reset-duty-setup">Изменить формат и пары</button>' : '') + '</section>';
 }
 async function saveDutySetup(mode, lessonIds = []) {
   if (state.role !== 'leader') return;
   const keys = mode === 'weekly' ? ['weekly'] : lessonIds;
   if (!keys.length) return notify('Выбери хотя бы одну пару.', 'error');
-  const queues = Object.fromEntries(keys.map(key => [key, { round: 1, completedIds: [], history: [] }]));
+  const queues = Object.fromEntries(keys.map(key => [key, { round: 1, completedIds: [] }]));
   const config = { mode, selectedLessonIds: mode === 'lessons' ? keys : [], queues, updatedAt: new Date().toISOString() };
   await setDoc(groupDocument('duties', 'config'), config);
   state.dutyConfig = config;
@@ -1355,11 +1366,9 @@ async function toggleDutyMark(userId) {
   const ids = new Set(queue.completedIds || []);
   if (ids.has(userId)) ids.delete(userId); else ids.add(userId);
   queue.completedIds = [...ids];
+  // История дежурств не сохраняется: после полного круга только обновляем номер.
+  delete queue.history;
   if (members.length && members.every(item => ids.has(item.id))) {
-    queue.history = [...(queue.history || []), {
-      round: queue.round, completedAt: new Date().toISOString(),
-      names: members.map(item => item.reactionDisplayName || item.displayName || item.fullName || 'Участник')
-    }];
     queue.round = Number(queue.round || 1) + 1;
     queue.completedIds = [];
   }
@@ -3817,7 +3826,7 @@ function bindEvents() {
       return;
     }
     if (button.dataset.action === 'reset-duty-setup' && state.role === 'leader') {
-      if (!confirm('Изменить формат дежурств? Текущая история будет сохранена только если оставить прежние настройки.')) return;
+      if (!confirm('Изменить формат дежурств? Текущие отметки и настройки очереди будут сброшены.')) return;
       state.dutyConfig = null; renderWorkspace(); return;
     }
     if (button.dataset.action === 'support') {
