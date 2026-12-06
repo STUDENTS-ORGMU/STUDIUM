@@ -3916,3 +3916,13 @@ button.action-button{
     transition:none;
   }
 }
+
+
+/* Homework retention countdown and one-click downloads */
+.task-expiry-countdown{display:block;margin-top:9px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.01em}
+.task-expiry-countdown.expired{color:var(--red)}
+.task-attachment-item{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0;max-width:100%}
+.task-attachment-item .task-attachment-link{margin:0}
+.task-attachment-download{display:inline-grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:16px;line-height:1;box-shadow:2px 2px 5px color-mix(in srgb,var(--ink) 12%,transparent),-2px -2px 5px color-mix(in srgb,#fff 85%,var(--paper));transition:box-shadow .2s ease,transform .2s ease}
+.task-attachment-download:hover,.task-attachment-download:focus-visible{box-shadow:inset 2px 2px 4px color-mix(in srgb,var(--ink) 18%,transparent),inset -2px -2px 4px color-mix(in srgb,#fff 85%,var(--paper));outline-offset:2px}
+.task-attachment-download:active{transform:translateY(1px)}
