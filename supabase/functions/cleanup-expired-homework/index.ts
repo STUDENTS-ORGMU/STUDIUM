@@ -29,8 +29,9 @@ Deno.serve(async (req: Request) => {
   let deletedTasks = 0, deletedFiles = 0, deletedProgress = 0, deletedOrphans = 0;
   const failures: string[] = [];
   for (const row of tasks ?? []) {
-    if (!row.data || !lessonExpiry(row.data) || lessonExpiry(row.data)! > Date.now()) continue;
-    const paths = [...new Set((Array.isArray(row.data.attachments) ? row.data.attachments : []).map((f: Record<string, unknown>) => f?.storagePath).filter((p: unknown): p is string => typeof p === "string" && p.length > 0))];
+    const expires = lessonExpiry(row.data ?? {});
+    if (!expires || expires > Date.now()) continue;
+    const paths = [...new Set((Array.isArray(row.data?.attachments) ? row.data.attachments : []).map((f: Record<string, unknown>) => f?.storagePath).filter((p: unknown): p is string => typeof p === "string" && p.length > 0))];
     if (paths.length) {
       const { error: storageError } = await supabase.storage.from("group-materials").remove(paths);
       if (storageError) { failures.push(row.record_id + ": storage: " + storageError.message); continue; }
@@ -48,23 +49,32 @@ Deno.serve(async (req: Request) => {
     deletedTasks++;
   }
 
-  // Also purge stale orphaned homework uploads, but never touch a file still referenced by any record.
+  // Remove orphaned homework uploads older than seven days, but retain any file still referenced by any record.
   const { data: allRecords, error: recordsError } = await supabase.from("group_records").select("data");
   if (recordsError) failures.push("orphan scan records: " + recordsError.message);
   else {
     const referenced = new Set<string>();
     for (const record of allRecords ?? []) collectStoragePaths(record.data, referenced);
-    const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
-    const { data: objects, error: objectsError } = await supabase.from("objects").select("name,created_at")
-      .eq("bucket_id", "group-materials").lt("created_at", cutoff);
-    if (objectsError) failures.push("orphan scan storage: " + objectsError.message);
-    else {
-      const stale = (objects ?? []).filter(object => object.name.split("/")[1] === "homework" && !referenced.has(object.name)).map(object => object.name);
-      for (let i = 0; i < stale.length; i += 100) {
-        const batch = stale.slice(i, i + 100);
-        const { error: removeError } = await supabase.storage.from("group-materials").remove(batch);
-        if (removeError) failures.push("orphan file batch: " + removeError.message);
-        else deletedOrphans += batch.length;
+    const cutoff = Date.now() - 7 * 86400000;
+    const { data: groups, error: groupsError } = await supabase.from("study_groups").select("id");
+    if (groupsError) failures.push("orphan scan groups: " + groupsError.message);
+    else for (const group of groups ?? []) {
+      const root = group.id + "/homework";
+      const { data: folders, error: folderError } = await supabase.storage.from("group-materials").list(root, { limit: 1000 });
+      if (folderError) { failures.push(root + ": " + folderError.message); continue; }
+      for (const folder of folders ?? []) {
+        if (folder.id !== null) continue;
+        const prefix = root + "/" + folder.name;
+        const { data: entries, error: entryError } = await supabase.storage.from("group-materials").list(prefix, { limit: 1000 });
+        if (entryError) { failures.push(prefix + ": " + entryError.message); continue; }
+        const stale = (entries ?? []).filter(entry => entry.id && entry.created_at && new Date(entry.created_at).getTime() < cutoff)
+          .map(entry => prefix + "/" + entry.name).filter(path => !referenced.has(path));
+        for (let i = 0; i < stale.length; i += 100) {
+          const batch = stale.slice(i, i + 100);
+          const { error: removeError } = await supabase.storage.from("group-materials").remove(batch);
+          if (removeError) failures.push(prefix + ": " + removeError.message);
+          else deletedOrphans += batch.length;
+        }
       }
     }
   }
