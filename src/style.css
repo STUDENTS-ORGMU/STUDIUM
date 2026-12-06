@@ -3927,22 +3927,40 @@ button.action-button{
 .task-attachment-download:hover,.task-attachment-download:focus-visible{box-shadow:inset 2px 2px 4px color-mix(in srgb,var(--ink) 18%,transparent),inset -2px -2px 4px color-mix(in srgb,#fff 85%,var(--paper));outline-offset:2px}
 .task-attachment-download:active{transform:translateY(1px)}
 
-/* Overview quick-action pills: animated purple treatment inspired by the supplied Work button. */
+/* Overview quick-action pills: inherit the active STUDIUM theme instead of a fixed purple palette. */
 .overview-welcome .welcome-quick-button{
   position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;gap:10px;
-  min-height:44px;padding:11px 22px;border:1px solid #2e1065;border-radius:999px;
-  color:#e9d5ff;background:#2e1065;font:500 12px Onest,sans-serif;cursor:pointer;
-  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+  min-height:42px;padding:10px 19px;border:1px solid color-mix(in srgb,var(--theme-accent) 32%,var(--line));
+  border-radius:999px;color:var(--ink);
+  background:color-mix(in srgb,var(--paper) 72%,var(--theme-accent) 8%);
+  font:500 12px Onest,sans-serif;cursor:pointer;
+  box-shadow:0 2px 7px color-mix(in srgb,var(--ink) 5%,transparent);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background .2s ease;
 }
 .overview-welcome .welcome-quick-button::before{
-  content:"";position:absolute;z-index:-1;left:0;bottom:0;width:100%;height:190%;
-  border-radius:999px;background:rgba(255,255,255,.15);transform:translateY(100%);
-  transition:transform .3s ease-out;
+  content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;
+  background:color-mix(in srgb,var(--theme-accent) 12%,transparent);
+  opacity:0;transition:opacity .25s ease;
 }
-.overview-welcome .welcome-quick-button:hover::before{transform:translateY(30%)}
-.overview-welcome .welcome-quick-button:hover{transform:translateY(-1px);box-shadow:0 7px 18px #2e106526}
+.overview-welcome .welcome-quick-button:hover::before{opacity:1}
+.overview-welcome .welcome-quick-button:hover{
+  transform:translateY(-1px);border-color:color-mix(in srgb,var(--theme-accent) 58%,var(--line));
+  box-shadow:0 5px 14px color-mix(in srgb,var(--theme-accent) 13%,transparent);
+}
 .overview-welcome .welcome-quick-button:active{transform:translateY(0)}
-.overview-welcome .welcome-quick-button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
-.overview-welcome .welcome-quick-button strong{color:#fff;font-weight:700}
-.overview-welcome .welcome-quick-icon{background:rgba(255,255,255,.12);color:#f3e8ff}
-@media(max-width:760px){.overview-welcome .welcome-quick-button{min-height:40px;padding:9px 16px;font-size:11px}}
+.overview-welcome .welcome-quick-button:focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
+.overview-welcome .welcome-quick-button strong{color:var(--ink);font-weight:700}
+.overview-welcome .welcome-quick-icon{
+  color:var(--theme-accent);
+  background:color-mix(in srgb,var(--theme-accent) 12%,var(--paper));
+}
+:root[data-theme-mode="dark"] .overview-welcome .welcome-quick-button{
+  background:color-mix(in srgb,var(--paper) 82%,var(--theme-accent) 18%);
+  border-color:color-mix(in srgb,var(--theme-accent) 42%,var(--line));
+  color:var(--ink);
+}
+:root[data-theme-mode="dark"] .overview-welcome .welcome-quick-button:hover{
+  background:color-mix(in srgb,var(--paper) 70%,var(--theme-accent) 30%);
+  border-color:var(--theme-accent);
+}
+@media(max-width:760px){.overview-welcome .welcome-quick-button{min-height:39px;padding:9px 15px;font-size:11px}}
