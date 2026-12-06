@@ -3992,3 +3992,5 @@ button.action-button{
 }
 @media(max-width:760px){.overview-welcome .welcome-quick-button{min-height:39px;padding:9px 15px;font-size:11px}}
 
+
+.content-search{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.content-search input{flex:1;min-width:190px}.content-search select{min-width:160px}.subject-tag{display:inline-flex!important;width:max-content;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--green);font-size:12px;font-weight:700}.task-comments{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}.task-comment{padding:9px 0;border-bottom:1px solid var(--line)}.task-comment>div{display:flex;align-items:center;gap:9px}.task-comment small{color:var(--muted)}.task-comment p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.task-comment-form{display:flex;gap:8px;margin-top:10px}.task-comment-form input{flex:1;min-width:0}.task-card{grid-template-columns:minmax(0,1fr) auto}.task-card .task-comments{grid-column:1/-1}
