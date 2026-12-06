@@ -1788,7 +1788,7 @@ function renderOverview() {
       '<button type="button" class="welcome-quick-button" data-tab="schedule"><span class="welcome-quick-icon" aria-hidden="true">▦</span><span>Сегодня: <strong>' + todayLessons + ' ' + (todayLessons === 1 ? 'пара' : todayLessons >= 2 && todayLessons <= 4 ? 'пары' : 'пар') + '</strong></span></button>' +
       '<button type="button" class="welcome-quick-button" data-tab="deadlines"><span class="welcome-quick-icon" aria-hidden="true">✓</span><span><strong>' + state.tasks.length + '</strong> ' + (state.tasks.length === 1 ? 'задание' : state.tasks.length >= 2 && state.tasks.length <= 4 ? 'задания' : 'заданий') + ' в группе</span></button>' +
     '</div></div>' + scene +
-    '<button class="btn primary welcome-open-tasks" data-tab="deadlines">Открыть задания <span aria-hidden="true">→</span></button></section>';
+    '</section>';
   return welcome +
     '<section class="section"><div class="section-title"><h2>Ближайшие задания</h2><button class="text-btn" data-tab="tasks">Все задания →</button></div>' +
       (unfinishedTasks.length ? taskCards(unfinishedTasks.slice(0,3)) : empty('Все задания выполнены', 'Новых невыполненных домашних заданий пока нет.')) + '</section>';
@@ -1807,7 +1807,7 @@ function taskCards(items) {
     const pairLabel = [dayLabel, dateLabel, timeLabel].filter(Boolean).join(' · ');
     const editing = state.role === 'leader' && state.editingTaskId === task.id;
     const editControls = state.role === 'leader'
-      ? '<button type="button" class="btn ghost" data-action="edit-task" data-id="' + esc(task.id) + '">Изменить ДЗ</button><button type="button" class="task-delete-button" data-action="delete-task" data-id="' + esc(task.id) + '">Удалить ДЗ</button>'
+      ? '<button type="button" class="work-button" data-action="edit-task" data-id="' + esc(task.id) + '"><span>Изменить ДЗ</span></button><button type="button" class="work-button work-button-danger" data-action="delete-task" data-id="' + esc(task.id) + '"><span>Удалить ДЗ</span></button>'
       : '';
     const attachments = (task.attachments || []).map((file,index) =>
       '<span class="task-attachment-item"><button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button><button type="button" class="task-attachment-download" data-action="download-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '" aria-label="Скачать ' + esc(file.name || 'файл') + '" title="Скачать">↓</button></span>'
@@ -1835,7 +1835,7 @@ function taskCards(items) {
         : '');
     const pendingProposal = state.suggestions.find(item => item.proposalType === 'edit' && item.targetTaskId === task.id && item.status === 'pending');
     const proposalButton = state.role !== 'leader' && !pendingProposal && !editing && state.editingTaskProposalId !== task.id
-      ? '<button type="button" class="btn ghost" data-action="propose-task-edit" data-id="' + esc(task.id) + '">Предложить правки</button>'
+      ? '<button type="button" class="work-button" data-action="propose-task-edit" data-id="' + esc(task.id) + '"><span>Предложить правки</span></button>'
       : '';
     const proposalStatus = pendingProposal ? '<small class="muted">Предложение правок отправлено старосте</small>' : '';
     return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>' + expiryLabel) + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div></article>';
