@@ -102,7 +102,7 @@ export async function getDoc(documentRef) {
     return snap(parse(documentRef.path).at(-1), data, documentRef);
   } catch (error) {
     const cached = await offlineGet(key);
-    if (cached) return snap(parse(documentRef.path).at(-1), cached.exists ? cached.data : null, documentRef);
+    if (cached) { window.dispatchEvent(new Event('studium:offline-cache-hit')); return snap(parse(documentRef.path).at(-1), cached.exists ? cached.data : null, documentRef); }
     throw error;
   }
 }
@@ -117,7 +117,7 @@ export async function getDocs(input) {
     return snapshotResult(cachedRows);
   } catch (error) {
     const cached = await offlineGet(cacheKey);
-    if (cached) return snapshotResult(cached);
+    if (cached) { window.dispatchEvent(new Event('studium:offline-cache-hit')); return snapshotResult(cached); }
     throw error;
   }
 }
