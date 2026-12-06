@@ -3991,3 +3991,15 @@ button.action-button{
   background:color-mix(in srgb,var(--theme-accent) 12%,var(--paper));
 }
 @media(max-width:760px){.overview-welcome .welcome-quick-button{min-height:39px;padding:9px 15px;font-size:11px}}
+
+/* Offline mode status */
+.offline-status{
+  display:flex;align-items:center;gap:10px;margin:12px 24px 0;padding:11px 15px;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 32%,var(--line));
+  border-radius:12px;background:color-mix(in srgb,var(--theme-accent) 8%,var(--paper));
+  color:var(--ink);font-size:12px;line-height:1.45;
+}
+.offline-status strong{font-weight:700}
+.offline-status-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--theme-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--theme-accent) 14%,transparent)}
+:root[data-theme-mode="dark"] .offline-status{background:color-mix(in srgb,var(--theme-accent) 16%,var(--paper));border-color:color-mix(in srgb,var(--theme-accent) 42%,var(--line))}
+@media(max-width:680px){.offline-status{margin:10px 14px 0;font-size:11px}}
