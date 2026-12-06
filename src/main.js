@@ -1320,6 +1320,21 @@ function dutyQueues(config = state.dutyConfig) {
     return { key, label: key === 'weekly' ? 'Общая очередь' : (lesson ? dutyLessonLabel(lesson) : 'Пара из расписания'), data: config.queues?.[key] || { round: 1, completedIds: [] } };
   });
 }
+function dutyEligibleMembers() {
+  const excludedName = 'жабов жаб жабович';
+  return state.groupMembers
+    .filter(member => {
+      const names = [
+        member.reactionDisplayName,
+        member.displayName,
+        member.fullName,
+        member.username
+      ].filter(Boolean).map(value => String(value).trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g, ' '));
+      return !names.includes(excludedName);
+    })
+    .sort((a, b) => String(a.reactionDisplayName || a.displayName || a.fullName || a.username || '')
+      .localeCompare(String(b.reactionDisplayName || b.displayName || b.fullName || b.username || ''), 'ru', { sensitivity: 'base' }));
+}
 function renderDuties() {
   const isLeader = state.role === 'leader';
   const config = state.dutyConfig;
@@ -1338,7 +1353,7 @@ function renderDuties() {
   if (!queues.length) return heading('ГРУППА', 'Дежурства', 'Настройки очереди не содержат выбранных пар.') + empty('Нет выбранных пар', 'Староста может изменить настройки дежурств.');
   if (!queues.some(item => item.key === state.selectedDutyKey)) state.selectedDutyKey = queues[0].key;
   const active = queues.find(item => item.key === state.selectedDutyKey) || queues[0];
-  const members = state.groupMembers;
+  const members = dutyEligibleMembers();
   const completed = new Set(active.data.completedIds || []);
   const tabs = queues.map(item => '<button class="duties-tab ' + (item.key === active.key ? 'active' : '') + '" data-duty-select="' + esc(item.key) + '">' + esc(item.label) + '</button>').join('');
   const rows = members.map((member, index) => {
@@ -1372,7 +1387,7 @@ async function toggleDutyMark(userId) {
   const config = structuredClone(state.dutyConfig);
   const queue = config.queues?.[state.selectedDutyKey];
   if (!queue) return;
-  const members = state.groupMembers;
+  const members = dutyEligibleMembers();
   const ids = new Set(queue.completedIds || []);
   if (ids.has(userId)) ids.delete(userId); else ids.add(userId);
   queue.completedIds = [...ids];
