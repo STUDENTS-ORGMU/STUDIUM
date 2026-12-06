@@ -1360,7 +1360,7 @@ function renderDuties() {
     const name = member.reactionDisplayName || member.displayName || member.fullName || 'Участник';
     const checked = completed.has(member.id);
     return '<div class="duties-student-row"><span class="duties-student-index">' + (index + 1) + '</span><strong>' + esc(name) + '</strong>' +
-      (isLeader ? '<button class="duties-check ' + (checked ? 'checked' : '') + '" data-duty-toggle="' + esc(member.id) + '" aria-pressed="' + checked + '" title="' + (checked ? 'Снять отметку' : 'Отметить дежурство') + '">' + (checked ? '✓' : '') + '</button>' : '<span class="duties-read-check ' + (checked ? 'checked' : '') + '">' + (checked ? '✓' : '—') + '</span>') + '</div>';
+      (isLeader ? '<button type="button" class="duties-check ' + (checked ? 'checked' : '') + '" data-duty-toggle="' + esc(member.id) + '" aria-pressed="' + checked + '" aria-label="' + (checked ? 'Снять отметку' : 'Отметить дежурство') + '" title="' + (checked ? 'Снять отметку' : 'Отметить дежурство') + '"><span class="duties-check-mark" aria-hidden="true"></span></button>' : '<span class="duties-read-check ' + (checked ? 'checked' : '') + '" aria-label="' + (checked ? 'Выполнено' : 'Не выполнено') + '"><span class="duties-check-mark" aria-hidden="true"></span></span>') + '</div>';
   }).join('');
   const doneCount = members.filter(item => completed.has(item.id)).length;
   return heading('ГРУППА', 'Дежурства', 'Отмечать выполненное дежурство может только староста.') +
