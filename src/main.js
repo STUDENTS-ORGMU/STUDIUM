@@ -1,6 +1,7 @@
 import './style.css';
 import { downloadAttendanceReport } from './attendance-report.js';
 import { supabase, supabaseConfigured } from './supabase.js';
+import { offlineGet, offlineSet } from './offline-cache.js';
 import { signUpWithUsername, signInWithUsername, signOutFromSupabase } from './supabase-auth.js';
 import {
   db, addDoc, collection, doc, deleteDoc, getDoc, getDocs, onSnapshot,
@@ -49,6 +50,7 @@ const state = {
   adminGroups: [],
   onlineUsers: [],
   presenceTrackingStarted: false,
+  offline: !navigator.onLine,
   presenceLastActivityAt: 0,
   presenceHeartbeatTimer: null,
   adminPresenceRefreshTimer: null,
@@ -281,10 +283,19 @@ function renderAuth(mode = 'login', message = '') {
 }
 
 async function ensureProfile(user) {
-  const { data, error } = await supabase.from('profiles')
-    .select('id, username, full_name, patronymic, avatar_path, appearance_theme, appearance_mode').eq('id', user.id).maybeSingle();
-  if (error) throw error;
-  let profile = data;
+  const cacheKey = 'user:' + user.id + ':profile';
+  let profile;
+  try {
+    const { data, error } = await supabase.from('profiles')
+      .select('id, username, full_name, patronymic, avatar_path, appearance_theme, appearance_mode').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    profile = data;
+    if (profile) await offlineSet(cacheKey, profile);
+  } catch (error) {
+    profile = await offlineGet(cacheKey);
+    if (!profile) throw error;
+    state.offline = true;
+  }
   if (!profile) {
     const username = normalizeUsername(user.user_metadata?.username || (user.email || '').split('@')[0]);
     const fullName = String(user.user_metadata?.full_name || username || 'Студент');
@@ -308,19 +319,32 @@ async function ensureProfile(user) {
 }
 
 async function loadMemberships() {
-  const { data, error } = await supabase.from('group_members')
-    .select('group_id, role, display_name, joined_at, study_groups(id, name)')
-    .eq('user_id', state.user.id);
-  if (error) throw error;
-  const { data: inviteRows, error: inviteError } = await supabase.rpc('get_my_group_invite_codes');
-  if (inviteError) throw inviteError;
-  const inviteByGroup = new Map((inviteRows || []).map(item => [item.group_id, item.code]));
-  state.memberships = (data || []).map(item => ({
-    id: item.group_id, groupId: item.group_id, role: item.role,
-    name: item.study_groups?.name || 'Учебная группа',
-    inviteCode: item.role === 'leader' ? (inviteByGroup.get(item.group_id) || null) : null,
-    joinedAt: item.joined_at
-  }));
+  const cacheKey = 'user:' + state.user.id + ':memberships';
+  try {
+    const { data, error } = await supabase.from('group_members')
+      .select('group_id, role, display_name, joined_at, study_groups(id, name)')
+      .eq('user_id', state.user.id);
+    if (error) throw error;
+    let inviteRows = [];
+    if ((data || []).some(item => item.role === 'leader')) {
+      const result = await supabase.rpc('get_my_group_invite_codes');
+      if (result.error) throw result.error;
+      inviteRows = result.data || [];
+    }
+    const inviteByGroup = new Map(inviteRows.map(item => [item.group_id, item.code]));
+    state.memberships = (data || []).map(item => ({
+      id: item.group_id, groupId: item.group_id, role: item.role,
+      name: item.study_groups?.name || 'Учебная группа',
+      inviteCode: item.role === 'leader' ? (inviteByGroup.get(item.group_id) || null) : null,
+      joinedAt: item.joined_at
+    }));
+    await offlineSet(cacheKey, state.memberships);
+  } catch (error) {
+    const cached = await offlineGet(cacheKey);
+    if (!cached) throw error;
+    state.memberships = cached;
+    state.offline = true;
+  }
 }
 
 const PRESENCE_IDLE_LIMIT_MS = 2 * 60 * 1000;
@@ -463,8 +487,15 @@ async function boot(user = null) {
     return renderAuth(state.authMode || 'login');
   }
   await ensureProfile(state.user);
-  const { data: adminFlag, error: adminError } = await supabase.rpc('is_studium_admin');
-  if (adminError) throw adminError;
+  let adminFlag = false;
+  try {
+    const result = await supabase.rpc('is_studium_admin');
+    if (result.error) throw result.error;
+    adminFlag = result.data === true;
+  } catch (error) {
+    if (!state.offline && navigator.onLine) throw error;
+    state.offline = true;
+  }
   // Keep the admin navigation visible for the designated account even if the RPC response is stale; database RLS remains the actual security boundary.
   state.isAdmin = adminFlag === true || state.user.uid === STUDIUM_ADMIN_ID;
   startPresenceTracking();
@@ -748,15 +779,27 @@ async function loadWorkspace() {
   if (!state.group?.id) return;
   await loadGroupMembers();
   await ensureTabData(state.tab);
-  const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
-    supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
-      .eq('group_id', state.group.id).eq('user_id', state.user.uid).order('created_at', { ascending: false }),
-    supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
-  ]);
-  if (inboxError) throw inboxError;
-  if (reactionError) throw reactionError;
-  state.notifications = inboxRows || [];
-  state.notificationReactions = reactionRows || [];
+  const notificationCacheKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':notifications';
+  const reactionCacheKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':notification-reactions';
+  try {
+    const [{ data: inboxRows, error: inboxError }, { data: reactionRows, error: reactionError }] = await Promise.all([
+      supabase.from('notifications').select('id,type,title,body,metadata,created_at,read_at,actor_id,event_id')
+        .eq('group_id', state.group.id).eq('user_id', state.user.uid).order('created_at', { ascending: false }),
+      supabase.from('notification_reactions').select('event_id,user_id,emoji').eq('group_id', state.group.id)
+    ]);
+    if (inboxError) throw inboxError;
+    if (reactionError) throw reactionError;
+    state.notifications = inboxRows || [];
+    state.notificationReactions = reactionRows || [];
+    await offlineSet(notificationCacheKey, state.notifications);
+    await offlineSet(reactionCacheKey, state.notificationReactions);
+  } catch (error) {
+    const [cachedNotifications, cachedReactions] = await Promise.all([offlineGet(notificationCacheKey), offlineGet(reactionCacheKey)]);
+    if (!cachedNotifications && !cachedReactions) throw error;
+    state.notifications = cachedNotifications || [];
+    state.notificationReactions = cachedReactions || [];
+    state.offline = true;
+  }
   // Show the newest unread student-facing notification whenever the workspace is entered.
   state.popupNotification = state.notifications.find(item =>
     !item.read_at &&
