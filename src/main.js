@@ -62,6 +62,11 @@ const state = {
   theme: localStorage.getItem('studium-theme') || 'mono',
   themeMode: localStorage.getItem('studium-theme-mode') || 'light',
   tasks: [],
+  taskComments: [],
+  homeworkSearch: '',
+  librarySearch: '',
+  homeworkSubjectFilter: '',
+  librarySubjectFilter: '',
   suggestions: [],
   lessons: [],
   progress: new Map(),
@@ -648,6 +653,7 @@ async function ensureTabData(tab = state.tab) {
   const attendanceRef = collection(db, 'groups', gid, 'attendanceResponses');
   const attendanceRecordsRef = collection(db, 'groups', gid, 'attendanceRecords');
   const materialsRef = collection(db, 'groups', gid, 'materials');
+  const taskCommentsRef = collection(db, 'groups', gid, 'taskComments');
   const makeupsRef = collection(db, 'groups', gid, 'makeups');
   const jobs = [];
   const add = (key, input, label, apply) => {
@@ -665,6 +671,8 @@ async function ensureTabData(tab = state.tab) {
   const wantsModeration = tab === 'moderation' && isLeader;
   const wantsAttendance = tab === 'attendance';
   if (wantsOverview || wantsDeadlines || wantsSchedule) {
+    add('taskComments', query(taskCommentsRef, orderBy('createdAt', 'asc')), 'Комментарии к ДЗ',
+      snapshot => { state.taskComments = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
     add('tasks', query(tasksRef, orderBy('lessonDate', 'asc')), 'Домашние задания',
       snapshot => {
         state.tasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
@@ -912,6 +920,7 @@ function renderLibrary() {
       '<form id="material-upload-form" class="panel material-form">' +
         '<p class="eyebrow">ЗАГРУЗКА ФАЙЛА</p><h3>Прикрепить файл</h3>' +
         '<label>Название<input name="title" maxlength="180" required placeholder="Например, Методические указания"></label>' +
+        '<label>Предмет<select name="subject"><option value="">Без предмета</option>' + [...new Set(state.lessons.map(item => item.subject).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'ru')).map(subject => '<option value="' + esc(subject) + '">' + esc(subject) + '</option>').join('') + '</select></label>' +
         '<label>Файл<input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.zip"></label>' +
         '<small class="muted">PDF, Word, PowerPoint, Excel, изображения и ZIP. До 20 МБ.</small>' +
         '<label>Описание <span class="muted">(необязательно)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Краткое описание материала"></textarea></label>' +
@@ -920,17 +929,22 @@ function renderLibrary() {
       '<form id="material-link-form" class="panel material-form">' +
         '<p class="eyebrow">ВНЕШНИЙ РЕСУРС</p><h3>Добавить ссылку</h3>' +
         '<label>Название<input name="title" maxlength="180" required placeholder="Например, Учебник по биологии"></label>' +
+        '<label>Предмет<select name="subject"><option value="">Без предмета</option>' + [...new Set(state.lessons.map(item => item.subject).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'ru')).map(subject => '<option value="' + esc(subject) + '">' + esc(subject) + '</option>').join('') + '</select></label>' +
         '<label>Ссылка<input name="url" type="url" maxlength="2048" required placeholder="https://..."></label>' +
         '<label>Описание <span class="muted">(необязательно)</span><textarea name="description" rows="2" maxlength="1000" placeholder="Что находится по ссылке"></textarea></label>' +
         '<button class="btn primary" type="submit">Добавить ссылку</button>' +
       '</form></div>'
     : '<p class="material-student-note">Материалы добавляет староста. Ты можешь открывать и скачивать всё, что опубликовано для группы.</p>';
-  const items = state.materials.length
-    ? '<div class="material-list">' + state.materials.map(renderMaterialItem).join('') + '</div>'
-    : empty('Материалов пока нет', canManage ? 'Загрузи первый файл или добавь полезную ссылку для группы.' : 'Староста ещё не добавил материалы.');
+  const subjects = [...new Set(state.materials.map(item => item.subject).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'ru'));
+  const search = state.librarySearch.trim().toLocaleLowerCase('ru');
+  const filteredMaterials = state.materials.filter(item => (!state.librarySubjectFilter || item.subject === state.librarySubjectFilter) && (!search || [item.title, item.description, item.subject, item.fileName].join(' ').toLocaleLowerCase('ru').includes(search)));
+  const materialFilters = '<div class="content-search"><input type="search" data-library-search value="' + esc(state.librarySearch) + '" placeholder="Поиск по материалам…"><select data-library-subject><option value="">Все предметы</option>' + subjects.map(subject => '<option value="' + esc(subject) + '" ' + (state.librarySubjectFilter === subject ? 'selected' : '') + '>' + esc(subject) + '</option>').join('') + '</select></div>';
+  const items = filteredMaterials.length
+    ? '<div class="material-list">' + filteredMaterials.map(renderMaterialItem).join('') + '</div>'
+    : empty(state.materials.length ? 'Ничего не найдено' : 'Материалов пока нет', state.materials.length ? 'Измени поисковый запрос или предмет.' : (canManage ? 'Загрузи первый файл или добавь полезную ссылку для группы.' : 'Староста ещё не добавил материалы.'));
   return heading('БИБЛИОТЕКА', 'Материалы', 'Методички, ссылки, презентации и учебные файлы для всей группы.') +
     '<section class="panel material-library-panel"><div class="material-section-heading"><div><p class="eyebrow">ОБЩАЯ БИБЛИОТЕКА</p><h2>Материалы группы</h2></div><span class="material-count">' + state.materials.length + '</span></div>' +
-    uploadPanel + items + '</section>';
+    uploadPanel + materialFilters + items + '</section>';
 }
 
 function validateMaterialFile(file) {
@@ -952,6 +966,7 @@ async function uploadGroupMaterial(form) {
   const file = data.get('file');
   const title = String(data.get('title') || '').trim();
   const description = String(data.get('description') || '').trim();
+  const subject = String(data.get('subject') || '').trim();
   if (!(file instanceof File) || !file.name) return notify('Выбери файл для загрузки.', 'error');
   if (!title || title.length > 180) return notify('Укажи название до 180 символов.', 'error');
   if (description.length > 1000) return notify('Описание слишком длинное.', 'error');
@@ -964,12 +979,12 @@ async function uploadGroupMaterial(form) {
       .upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false });
     if (uploadError) throw uploadError;
     await setDoc(doc(collection(db, 'groups', state.group.id, 'materials'), materialId), {
-      title, description, kind: 'file', fileName: file.name, contentType: file.type || 'application/octet-stream',
+      title, description, subject, kind: 'file', fileName: file.name, contentType: file.type || 'application/octet-stream',
       size: file.size, fileStorage: 'supabase-storage', storagePath, createdBy: state.user.uid,
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
     state.materials = [{
-      id: materialId, title, description, kind: 'file', fileName: file.name,
+      id: materialId, title, description, subject, kind: 'file', fileName: file.name,
       contentType: file.type || 'application/octet-stream', size: file.size,
       fileStorage: 'supabase-storage', storagePath, createdBy: state.user.uid,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -989,6 +1004,7 @@ async function addGroupMaterialLink(form) {
   const title = String(data.get('title') || '').trim();
   const description = String(data.get('description') || '').trim();
   const rawUrl = String(data.get('url') || '').trim();
+  const subject = String(data.get('subject') || '').trim();
   let url;
   try {
     url = new URL(rawUrl);
@@ -1002,11 +1018,11 @@ async function addGroupMaterialLink(form) {
   setBusy(true);
   try {
     const materialRef = await addDoc(collection(db, 'groups', state.group.id, 'materials'), {
-      title, description, kind: 'link', externalUrl: url.href,
+      title, description, subject, kind: 'link', externalUrl: url.href,
       createdBy: state.user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
     state.materials = [{
-      id: materialRef.id, title, description, kind: 'link', externalUrl: url.href,
+      id: materialRef.id, title, description, subject, kind: 'link', externalUrl: url.href,
       createdBy: state.user.uid, createdAt: new Date().toISOString()
     }, ...state.materials];
     refreshActiveTab();
@@ -1857,7 +1873,10 @@ function taskCards(items) {
       ? '<button type="button" class="btn ghost" data-action="propose-task-edit" data-id="' + esc(task.id) + '">Предложить правки</button>'
       : '';
     const proposalStatus = pendingProposal ? '<small class="muted">Предложение правок отправлено старосте</small>' : '';
-    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>' + expiryLabel) + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div></article>';
+    const comments = state.taskComments.filter(comment => comment.taskId === task.id);
+    const memberName = uid => { const member = state.groupMembers.find(item => item.id === uid || item.userId === uid); return uid === state.user?.uid ? displayFullName(state.profile) : (member?.reactionDisplayName || member?.displayName || member?.fullName || member?.username || 'Участник'); };
+    const commentMarkup = '<section class="task-comments"><strong>Комментарии (' + comments.length + ')</strong>' + comments.map(comment => '<div class="task-comment"><div><b>' + esc(memberName(comment.userId)) + '</b><small>' + esc(dateText(comment.createdAt)) + '</small></div><p>' + esc(comment.text) + '</p>' + ((comment.userId === state.user?.uid || state.role === 'leader') ? '<button type="button" class="text-btn" data-action="delete-task-comment" data-id="' + esc(comment.id) + '">Удалить</button>' : '') + '</div>').join('') + '<form class="task-comment-form" data-task-comment="' + esc(task.id) + '"><input name="text" maxlength="1000" required placeholder="Написать комментарий…"><button class="btn ghost" type="submit">Отправить</button></form></section>';
+    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><span class="subject-tag">' + esc(task.subject || 'Без предмета') + '</span>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>' + expiryLabel) + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div>' + (editing ? '' : commentMarkup) + '</article>';
   }).join('') + '</div>';
 }
 
@@ -1910,6 +1929,9 @@ function renderHomeworkPanel() {
           item.lessonDate === nextLessonDate(selectedLesson))
       )
     : state.tasks;
+  const subjects = [...new Set(state.tasks.map(item => item.subject).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'ru'));
+  const search = state.homeworkSearch.trim().toLocaleLowerCase('ru');
+  const filteredTasks = visibleTasks.filter(item => (!state.homeworkSubjectFilter || item.subject === state.homeworkSubjectFilter) && (!search || [item.title, item.subject, item.description, ...(item.attachments || []).map(file => file.name)].join(' ').toLocaleLowerCase('ru').includes(search)));
   const selectedName = selectedLesson
     ? 'ДЗ · ' + selectedLesson.subject
     : 'ДЗ · Все домашние задания';
@@ -1919,15 +1941,16 @@ function renderHomeworkPanel() {
   const pairLabel = selectedLesson
     ? '<p class="muted homework-context">Показаны задания только к выбранной паре. Нажми другую пару выше, чтобы переключить список.</p>'
     : '<p class="muted homework-context">Выбери пару в расписании выше, чтобы отфильтровать ДЗ по конкретному занятию. Пока показаны все задания группы.</p>';
-  const taskContent = visibleTasks.length
-    ? taskCards(visibleTasks)
-    : empty(selectedLesson ? 'К этой паре пока нет заданий' : 'Пока нет домашних заданий',
-        selectedLesson ? 'Староста может опубликовать ДЗ, а студент — предложить его.' : 'Домашние задания, привязанные к парам, появятся здесь.');
+  const filters = '<div class="content-search"><input type="search" data-homework-search value="' + esc(state.homeworkSearch) + '" placeholder="Поиск по домашним заданиям…"><select data-homework-subject><option value="">Все предметы</option>' + subjects.map(subject => '<option value="' + esc(subject) + '" ' + (state.homeworkSubjectFilter === subject ? 'selected' : '') + '>' + esc(subject) + '</option>').join('') + '</select></div>';
+  const taskContent = filteredTasks.length
+    ? taskCards(filteredTasks)
+    : empty(visibleTasks.length ? 'Ничего не найдено' : (selectedLesson ? 'К этой паре пока нет заданий' : 'Пока нет домашних заданий'),
+        visibleTasks.length ? 'Измени поисковый запрос или предмет.' : 'Домашние задания, привязанные к парам, появятся здесь.');
   // Only one homework entry is allowed per lesson. The live tasks listener
   // removes the compose form automatically as soon as a task is published.
   const compose = selectedLesson && visibleTasks.length === 0 ? taskForm(selectedLesson) : '';
   return '<section class="homework-section" id="homework-panel"><div class="homework-heading"><div><p class="eyebrow">ПОСЛЕ РАСПИСАНИЯ</p><h2>' + esc(selectedName) + '</h2></div>' + resetButton + '</div>' +
-    pairLabel + taskContent + compose + '</section>';
+    pairLabel + filters + taskContent + compose + '</section>';
 }
 
 function renderTasks() {
@@ -3564,7 +3587,43 @@ async function submitTaskEditProposal(form) {
   } finally { setBusy(false); }
 }
 
+
+async function submitTaskComment(form) {
+  const taskId = form.dataset.taskComment;
+  const textValue = String(new FormData(form).get('text') || '').trim();
+  if (!state.tasks.some(task => task.id === taskId)) return notify('Домашнее задание не найдено.', 'error');
+  if (!textValue || textValue.length > 1000) return notify('Комментарий должен содержать от 1 до 1 000 символов.', 'error');
+  setBusy(true);
+  try {
+    const ref = await addDoc(groupCollection('taskComments'), { taskId, userId: state.user.uid, text: textValue, createdAt: serverTimestamp() });
+    state.taskComments = [...state.taskComments, { id: ref.id, taskId, userId: state.user.uid, text: textValue, createdAt: new Date().toISOString() }];
+    state.collectionCache.delete('taskComments');
+    refreshActiveTab();
+  } catch (error) { notify(error.message || 'Не удалось отправить комментарий.', 'error'); }
+  finally { setBusy(false); }
+}
+
+async function deleteTaskComment(commentId) {
+  const comment = state.taskComments.find(item => item.id === commentId);
+  if (!comment || (comment.userId !== state.user.uid && state.role !== 'leader')) return notify('Нет прав на удаление комментария.', 'error');
+  if (!window.confirm('Удалить комментарий?')) return;
+  setBusy(true);
+  try {
+    await deleteDoc(groupDocument('taskComments', commentId));
+    state.taskComments = state.taskComments.filter(item => item.id !== commentId);
+    state.collectionCache.delete('taskComments');
+    refreshActiveTab();
+  } catch (error) { notify(error.message || 'Не удалось удалить комментарий.', 'error'); }
+  finally { setBusy(false); }
+}
+
 async function reviewSuggestion(suggestionId, approve) {
+  let rejectionReason = '';
+  if (!approve) {
+    const entered = window.prompt('Причина отказа (необязательно). Оставь поле пустым, если не хочешь пояснять:');
+    if (entered === null) return;
+    rejectionReason = entered.trim().slice(0, 1000);
+  }
   setBusy(true);
   try {
     const suggestionRef = groupDocument('taskSuggestions', suggestionId);
@@ -3603,7 +3662,7 @@ async function reviewSuggestion(suggestionId, approve) {
           status: 'approved', reviewedBy: state.user.uid, reviewedAt: serverTimestamp(), publishedTaskId: taskRef.id
         });
       } else {
-        transaction.update(suggestionRef, { status: 'rejected', reviewedBy: state.user.uid, reviewedAt: serverTimestamp() });
+        transaction.update(suggestionRef, { status: 'rejected', rejectionReason, reviewedBy: state.user.uid, reviewedAt: serverTimestamp() });
       }
     });
     state.suggestions = state.suggestions.filter(item => item.id !== suggestionId);
@@ -4127,6 +4186,7 @@ function bindEvents() {
     if (button.dataset.editSuggestion) { state.editingSuggestionId = button.dataset.editSuggestion; return render(); }
     if (button.hasAttribute('data-edit-cancel')) { state.editingSuggestionId = null; state.editingSuggestionFilesFor = null; state.editingSuggestionFiles = { existing: [], added: [] }; return render(); }
     if (button.dataset.review) return reviewSuggestion(button.dataset.id, button.dataset.review === 'approve');
+    if (button.dataset.action === 'delete-task-comment') return deleteTaskComment(button.dataset.id);
   });
 
   root.addEventListener('submit', async event => {
@@ -4143,6 +4203,7 @@ function bindEvents() {
     if (form.id === 'create-group') return createGroup(form);
     if (form.id === 'join-group') return joinGroup(form);
     if (form.matches('[data-suggestion-edit]')) return saveSuggestionEdits(form);
+    if (form.matches('[data-task-comment]')) return submitTaskComment(form);
     if (form.matches('[data-task-proposal]')) return submitTaskEditProposal(form);
     if (form.matches('[data-task-edit]')) return saveTaskEdits(form);
     if (form.id === 'task-form') return submitTask(form);
@@ -4155,7 +4216,14 @@ function bindEvents() {
     if (form.id === 'makeup-form') return submitMakeup(form);
   });
 
+  root.addEventListener('input', event => {
+    if (event.target.matches('[data-homework-search]')) { state.homeworkSearch = event.target.value; const pos = event.target.selectionStart; refreshActiveTab(); const next = root.querySelector('[data-homework-search]'); next?.focus(); next?.setSelectionRange(pos, pos); }
+    if (event.target.matches('[data-library-search]')) { state.librarySearch = event.target.value; const pos = event.target.selectionStart; refreshActiveTab(); const next = root.querySelector('[data-library-search]'); next?.focus(); next?.setSelectionRange(pos, pos); }
+  });
+
   root.addEventListener('change', async event => {
+    if (event.target.matches('[data-homework-subject]')) { state.homeworkSubjectFilter = event.target.value; return refreshActiveTab(); }
+    if (event.target.matches('[data-library-subject]')) { state.librarySubjectFilter = event.target.value; return refreshActiveTab(); }
     if (event.target.matches('[data-duty-lesson]')) {
       const saveButton = root.querySelector('[data-action="save-duty-setup"]');
       if (saveButton) {
