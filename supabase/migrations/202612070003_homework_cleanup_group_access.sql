@@ -1,0 +1,1 @@
+grant select on table public.study_groups to service_role;
