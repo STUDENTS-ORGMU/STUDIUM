@@ -1518,17 +1518,19 @@ function renderProfile() {
     '</div>';
 }
 
-function taskExpirationTimestamp(task) {
+function taskLessonTimestamp(task) {
   const date = taskDeadlineDate(task);
   if (!date) return null;
   const lesson = state.lessons.find(item => item.id === task.lessonId);
   const rawTime = String(task.lessonTime || lesson?.startsAt || '').match(/^(\d{1,2}):(\d{2})/);
-  const expiry = rawTime
+  const lessonAt = rawTime
     ? new Date(date + 'T' + String(rawTime[1]).padStart(2, '0') + ':' + rawTime[2] + ':00')
     : new Date(date + 'T23:59:59');
-  if (Number.isNaN(expiry.getTime())) return null;
-  expiry.setDate(expiry.getDate() + 7);
-  return expiry.getTime();
+  return Number.isNaN(lessonAt.getTime()) ? null : lessonAt.getTime();
+}
+function taskExpirationTimestamp(task) {
+  const lessonAt = taskLessonTimestamp(task);
+  return lessonAt ? lessonAt + 7 * 24 * 60 * 60 * 1000 : null;
 }
 function formatHomeworkCountdown(timestamp, now = Date.now()) {
   const remaining = Math.max(0, Number(timestamp) - now);
@@ -1543,8 +1545,12 @@ function formatHomeworkCountdown(timestamp, now = Date.now()) {
 function updateHomeworkCountdowns() {
   const now = Date.now();
   root.querySelectorAll('[data-task-expiry]').forEach(node => {
-    node.textContent = formatHomeworkCountdown(Number(node.dataset.deleteAt), now);
-    node.classList.toggle('expired', Number(node.dataset.deleteAt) <= now);
+    const lessonAt = Number(node.dataset.lessonAt);
+    const deleteAt = Number(node.dataset.deleteAt);
+    const lessonHasPassed = Number.isFinite(lessonAt) && lessonAt > 0 && now >= lessonAt;
+    node.hidden = !lessonHasPassed;
+    node.textContent = lessonHasPassed ? formatHomeworkCountdown(deleteAt, now) : '';
+    node.classList.toggle('expired', lessonHasPassed && deleteAt <= now);
   });
 }
 function startHomeworkExpiryTicker() {
@@ -1807,8 +1813,9 @@ function taskCards(items) {
       '<span class="task-attachment-item"><button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button><button type="button" class="task-attachment-download" data-action="download-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '" aria-label="Скачать ' + esc(file.name || 'файл') + '" title="Скачать">↓</button></span>'
     ).join('');
     const expiresAt = taskExpirationTimestamp(task);
-    const expiryLabel = expiresAt
-      ? '<small class="task-expiry-countdown' + (expiresAt <= Date.now() ? ' expired' : '') + '" data-task-expiry data-delete-at="' + expiresAt + '">' + esc(formatHomeworkCountdown(expiresAt)) + '</small>'
+    const lessonAt = taskLessonTimestamp(task);
+    const expiryLabel = expiresAt && lessonAt
+      ? '<small class="task-expiry-countdown' + (Date.now() >= lessonAt && expiresAt <= Date.now() ? ' expired' : '') + '" data-task-expiry data-lesson-at="' + lessonAt + '" data-delete-at="' + expiresAt + '"' + (Date.now() < lessonAt ? ' hidden' : '') + '>' + (Date.now() >= lessonAt ? esc(formatHomeworkCountdown(expiresAt)) : '') + '</small>'
       : '';
     const attachmentUrl = task.attachmentUrl ? '<a class="task-attachment-link" href="' + esc(task.attachmentUrl) + '" target="_blank" rel="noopener noreferrer"><span>Открыть ссылку</span>' + externalLinkIcon() + '</a>' : '';
     if (editing && state.editingTaskFilesFor !== task.id) {
