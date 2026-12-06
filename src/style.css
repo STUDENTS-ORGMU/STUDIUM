@@ -607,6 +607,15 @@
 .material-copy p{margin:2px 0 0;color:#777;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .material-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .material-open{white-space:nowrap;font-size:10px;padding:8px 11px}
+.material-open.material-arrow-button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;min-width:118px;min-height:42px;padding:0 20px;border:1px solid var(--line);border-radius:999px;background:var(--paper);box-shadow:none;font-size:13px;font-weight:700;transition:transform .3s ease,border-color .3s ease}
+.material-arrow-overlay{position:absolute;z-index:1;inset:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;transform:translateX(-101%);background:var(--theme-accent,var(--ink));color:#fff;transition:transform .3s ease}
+.material-arrow-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:700;transition:transform .3s ease}
+.material-arrow-spacer{visibility:hidden;white-space:nowrap}
+.material-arrow-button:hover .material-arrow-overlay,.material-arrow-button:focus-visible .material-arrow-overlay{transform:translateX(0)}
+.material-arrow-button:hover .material-arrow-label,.material-arrow-button:focus-visible .material-arrow-label{transform:translateX(110%)}
+.material-arrow-button:hover,.material-arrow-button:focus-visible{border-color:var(--theme-accent,var(--ink));transform:translateY(-1px)}
+.material-arrow-button:active{transform:translateY(0)}
+
 .material-delete{width:32px;height:32px;border:1px solid #eee0dd;border-radius:9px;background:#fff;color:#9b4b42;font-size:19px;line-height:1}
 .material-delete:hover{background:#fff5f3}
 .material-student-note{margin:0 0 17px;padding:12px 14px;border-radius:10px;background:#f8f7f5;color:#777;font-size:11px;line-height:1.55}
