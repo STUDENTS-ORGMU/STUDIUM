@@ -262,6 +262,8 @@ function frame(html) {
     : '';
   template.innerHTML = html + popup + '<div id="toast" role="status" aria-live="polite"></div>';
   morphChildren(root, template.content);
+  startHomeworkExpiryTicker();
+  updateHomeworkCountdowns();
   if (sidebarWasOpen) {
     root.querySelector('.sidebar')?.classList.add('open');
     root.querySelector('.sidebar-backdrop')?.classList.add('visible');
@@ -660,7 +662,11 @@ async function ensureTabData(tab = state.tab) {
   const wantsAttendance = tab === 'attendance';
   if (wantsOverview || wantsDeadlines || wantsSchedule) {
     add('tasks', query(tasksRef, orderBy('lessonDate', 'asc')), 'Домашние задания',
-      snapshot => { state.tasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a,b) => String(a.lessonDate || a.dueDate || '').localeCompare(String(b.lessonDate || b.dueDate || ''))); });
+      snapshot => {
+        state.tasks = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+          .sort((a,b) => String(a.lessonDate || a.dueDate || '').localeCompare(String(b.lessonDate || b.dueDate || '')));
+        if (isLeader) void cleanupExpiredHomework();
+      });
     add('progress:' + userId, query(progressRef, where('userId', '==', userId)), 'Личный прогресс',
       snapshot => { state.progress = new Map(snapshot.docs.map(item => [item.data().taskId, item.data().completed === true])); });
   }
@@ -1512,6 +1518,67 @@ function renderProfile() {
     '</div>';
 }
 
+function taskExpirationTimestamp(task) {
+  const date = taskDeadlineDate(task);
+  if (!date) return null;
+  const lesson = state.lessons.find(item => item.id === task.lessonId);
+  const rawTime = String(task.lessonTime || lesson?.startsAt || '').match(/^(\d{1,2}):(\d{2})/);
+  const expiry = rawTime
+    ? new Date(date + 'T' + String(rawTime[1]).padStart(2, '0') + ':' + rawTime[2] + ':00')
+    : new Date(date + 'T23:59:59');
+  if (Number.isNaN(expiry.getTime())) return null;
+  expiry.setDate(expiry.getDate() + 7);
+  return expiry.getTime();
+}
+function formatHomeworkCountdown(timestamp, now = Date.now()) {
+  const remaining = Math.max(0, Number(timestamp) - now);
+  if (!Number.isFinite(remaining) || !timestamp) return '';
+  if (remaining <= 0) return 'Срок хранения истёк — ожидает удаления';
+  const totalMinutes = Math.floor(remaining / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  return 'Удаление через ' + (days ? days + ' дн. ' : '') + hours + ' ч. ' + minutes + ' мин.';
+}
+function updateHomeworkCountdowns() {
+  const now = Date.now();
+  root.querySelectorAll('[data-task-expiry]').forEach(node => {
+    node.textContent = formatHomeworkCountdown(Number(node.dataset.deleteAt), now);
+    node.classList.toggle('expired', Number(node.dataset.deleteAt) <= now);
+  });
+}
+function startHomeworkExpiryTicker() {
+  if (state.homeworkExpiryTimer) return;
+  state.homeworkExpiryTimer = setInterval(() => {
+    updateHomeworkCountdowns();
+    if (state.role === 'leader') void cleanupExpiredHomework();
+  }, 60000);
+}
+async function cleanupExpiredHomework() {
+  if (state.role !== 'leader' || !state.group?.id || state.homeworkExpiryCleanup) return;
+  const groupId = state.group.id;
+  const expired = state.tasks.filter(task => {
+    const expiresAt = taskExpirationTimestamp(task);
+    return expiresAt && expiresAt <= Date.now();
+  });
+  if (!expired.length) return;
+  state.homeworkExpiryCleanup = true;
+  let removed = 0;
+  try {
+    for (const task of expired) {
+      if (state.group?.id !== groupId) break;
+      if (await deleteTask(task.id, { silent: true, skipRefresh: true })) removed += 1;
+    }
+    if (removed && state.group?.id === groupId) {
+      state.collectionCache.delete('tasks');
+      refreshActiveTab();
+      notify('Автоматически удалено заданий по истечении 7 дней: ' + removed + '.', 'info');
+    }
+  } finally {
+    state.homeworkExpiryCleanup = false;
+  }
+}
+
 function taskDeadlineDate(task) {
   const value = task.lessonDate || task.dueDate || '';
   if (!value) return '';
@@ -1736,7 +1803,13 @@ function taskCards(items) {
     const editControls = state.role === 'leader'
       ? '<button type="button" class="btn ghost" data-action="edit-task" data-id="' + esc(task.id) + '">Изменить ДЗ</button><button type="button" class="task-delete-button" data-action="delete-task" data-id="' + esc(task.id) + '">Удалить ДЗ</button>'
       : '';
-    const attachments = (task.attachments || []).map((file,index) => '<button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button>').join('');
+    const attachments = (task.attachments || []).map((file,index) =>
+      '<span class="task-attachment-item"><button type="button" class="task-attachment-link" data-action="open-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '">↧ ' + esc(file.name || 'Файл ' + (index + 1)) + '</button><button type="button" class="task-attachment-download" data-action="download-task-attachment" data-task-id="' + esc(task.id) + '" data-attachment-index="' + index + '" aria-label="Скачать ' + esc(file.name || 'файл') + '" title="Скачать">↓</button></span>'
+    ).join('');
+    const expiresAt = taskExpirationTimestamp(task);
+    const expiryLabel = expiresAt
+      ? '<small class="task-expiry-countdown' + (expiresAt <= Date.now() ? ' expired' : '') + '" data-task-expiry data-delete-at="' + expiresAt + '">' + esc(formatHomeworkCountdown(expiresAt)) + '</small>'
+      : '';
     const attachmentUrl = task.attachmentUrl ? '<a class="task-attachment-link" href="' + esc(task.attachmentUrl) + '" target="_blank" rel="noopener noreferrer"><span>Открыть ссылку</span>' + externalLinkIcon() + '</a>' : '';
     if (editing && state.editingTaskFilesFor !== task.id) {
       state.editingTaskFiles = { existing: (task.attachments || []).map((file, index) => ({ ...file, originalIndex: index })), added: [] };
@@ -1758,7 +1831,7 @@ function taskCards(items) {
       ? '<button type="button" class="btn ghost" data-action="propose-task-edit" data-id="' + esc(task.id) + '">Предложить правки</button>'
       : '';
     const proposalStatus = pendingProposal ? '<small class="muted">Предложение правок отправлено старосте</small>' : '';
-    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>') + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div></article>';
+    return '<article data-key="task-' + esc(task.id) + '" class="task-card ' + (done ? 'done' : '') + '"><div class="task-copy"><small>' + esc(task.subject || 'Без предмета') + '</small>' + (editing ? '' : '<h3>' + esc(task.title) + '</h3><div class="task-attachments">' + attachments + attachmentUrl + '</div><div class="meta"><span>Пара: ' + esc(pairLabel || dateLabel) + '</span></div>' + expiryLabel) + editor + proposalStatus + '</div><div class="task-card-actions">' + (editing ? '' : '<label class="check"><input type="checkbox" data-progress="' + esc(task.id) + '" ' + (done ? 'checked' : '') + '> Выполнено</label>' + editControls + proposalButton) + '</div></article>';
   }).join('') + '</div>';
 }
 
@@ -2763,7 +2836,7 @@ async function saveTaskEdits(form) {
   }
 }
 
-async function deleteTask(taskId) {
+async function deleteTask(taskId, options = {}) {
   if (state.role !== 'leader') return;
   const task = state.tasks.find(item => item.id === taskId);
   if (!task) {
@@ -2805,13 +2878,16 @@ async function deleteTask(taskId) {
     }
 
     await deleteDoc(doc(db, 'groups', state.group.id, 'tasks', taskId));
-    notify('Домашнее задание и прикреплённые файлы удалены.', 'success');
+    if (!options.silent) notify('Домашнее задание и прикреплённые файлы удалены.', 'success');
     state.tasks = state.tasks.filter(item => item.id !== taskId);
     state.progress.delete(taskId);
-    refreshActiveTab();
+    state.collectionCache.delete('tasks');
+    if (!options.skipRefresh) refreshActiveTab();
+    return true;
   } catch (error) {
     console.error('STUDIUM: failed to delete task', error);
-    notify(error.message || 'Не удалось удалить домашнее задание.', 'error');
+    if (!options.silent) notify(error.message || 'Не удалось удалить домашнее задание.', 'error');
+    return false;
   } finally {
     setBusy(false);
   }
@@ -3688,6 +3764,24 @@ function sanitizeDocumentHtml(html) {
   return doc.body.innerHTML;
 }
 
+async function downloadHomeworkAttachment(file) {
+  if (!file?.storagePath) return notify('Файл не найден.', 'error');
+  try {
+    const { data, error } = await supabase.storage.from('group-materials')
+      .createSignedUrl(file.storagePath, 600, { download: file.name || true });
+    if (error) throw error;
+    const link = document.createElement('a');
+    link.href = data.signedUrl;
+    link.download = file.name || 'Домашнее задание';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (error) {
+    notify(error.message || 'Не удалось скачать файл.', 'error');
+  }
+}
+
 async function openHomeworkAttachment(file) {
   if (!file?.storagePath) return notify('Файл не найден.', 'error');
   const bucket = supabase.storage.from('group-materials');
@@ -3863,6 +3957,11 @@ function bindEvents() {
       const task = state.tasks.find(item => item.id === button.dataset.taskId);
       const file = task?.attachments?.[Number(button.dataset.attachmentIndex)];
       return openHomeworkAttachment(file);
+    }
+    if (button.dataset.action === 'download-task-attachment') {
+      const task = state.tasks.find(item => item.id === button.dataset.taskId);
+      const file = task?.attachments?.[Number(button.dataset.attachmentIndex)];
+      return downloadHomeworkAttachment(file);
     }
 
     if (button.dataset.action === 'open-lesson-homework') {
