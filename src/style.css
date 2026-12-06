@@ -3949,66 +3949,124 @@ body{
 
 
 /* Increase glass visibility in light appearance */
-:root:not([data-theme="dark"]){
+:root[data-theme-mode="light"]{
   --glass-fill:rgba(255,255,255,.58);
   --glass-fill-strong:rgba(255,255,255,.72);
   --glass-border:rgba(255,255,255,.9);
   --glass-shadow:0 14px 38px rgba(58,76,65,.105),inset 0 1px 0 rgba(255,255,255,.96);
 }
-:root:not([data-theme="dark"]) body{
+:root[data-theme-mode="light"] body{
   background:
-    radial-gradient(ellipse at 10% 12%,rgba(151,190,169,.36),transparent 42%),
-    radial-gradient(ellipse at 88% 16%,rgba(157,178,211,.32),transparent 38%),
-    radial-gradient(ellipse at 55% 88%,rgba(220,194,158,.28),transparent 44%),
-    linear-gradient(135deg,#f3f6f2 0%,#edf1ee 48%,#f4f2ed 100%);
+    radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--theme-accent) 10%,transparent),transparent 43%),
+    radial-gradient(ellipse at 88% 18%,color-mix(in srgb,var(--theme-accent) 7%,transparent),transparent 40%),
+    linear-gradient(135deg,color-mix(in srgb,var(--bg) 92%,white),var(--bg) 58%,color-mix(in srgb,var(--bg) 94%,var(--theme-accent)));
   background-attachment:fixed;
 }
-:root:not([data-theme="dark"]) .panel,
-:root:not([data-theme="dark"]) .stats article,
-:root:not([data-theme="dark"]) .task-card,
-:root:not([data-theme="dark"]) .history>div,
-:root:not([data-theme="dark"]) .lesson,
-:root:not([data-theme="dark"]) .schedule-summary article,
-:root:not([data-theme="dark"]) .material-row,
-:root:not([data-theme="dark"]) .admin-online-user,
-:root:not([data-theme="dark"]) .duties-mode-card,
-:root:not([data-theme="dark"]) .install-status,
-:root:not([data-theme="dark"]) .attendance-report-toolbar,
-:root:not([data-theme="dark"]) .attendance-register,
-:root:not([data-theme="dark"]) .attendance-lesson-card,
-:root:not([data-theme="dark"]) .attendance-person-row,
-:root:not([data-theme="dark"]) .attendance-subpart,
-:root:not([data-theme="dark"]) .attendance-part-tab{
+:root[data-theme-mode="light"] .panel,
+:root[data-theme-mode="light"] .stats article,
+:root[data-theme-mode="light"] .task-card,
+:root[data-theme-mode="light"] .history>div,
+:root[data-theme-mode="light"] .lesson,
+:root[data-theme-mode="light"] .schedule-summary article,
+:root[data-theme-mode="light"] .material-row,
+:root[data-theme-mode="light"] .admin-online-user,
+:root[data-theme-mode="light"] .duties-mode-card,
+:root[data-theme-mode="light"] .install-status,
+:root[data-theme-mode="light"] .attendance-report-toolbar,
+:root[data-theme-mode="light"] .attendance-register,
+:root[data-theme-mode="light"] .attendance-lesson-card,
+:root[data-theme-mode="light"] .attendance-person-row,
+:root[data-theme-mode="light"] .attendance-subpart,
+:root[data-theme-mode="light"] .attendance-part-tab{
   background:rgba(255,255,255,.56);
   border-color:rgba(255,255,255,.92);
   box-shadow:0 14px 38px rgba(56,73,62,.09),inset 0 1px 0 rgba(255,255,255,.98);
   backdrop-filter:blur(22px) saturate(165%);
   -webkit-backdrop-filter:blur(22px) saturate(165%);
 }
-:root:not([data-theme="dark"]) .sidebar,
-:root:not([data-theme="dark"]) .mobile-head{
+:root[data-theme-mode="light"] .sidebar,
+:root[data-theme-mode="light"] .mobile-head{
   background:rgba(255,255,255,.68);
   border-color:rgba(255,255,255,.92);
   backdrop-filter:blur(26px) saturate(170%);
   -webkit-backdrop-filter:blur(26px) saturate(170%);
 }
-:root:not([data-theme="dark"]) .group-box{
+:root[data-theme-mode="light"] .group-box{
   background:rgba(255,255,255,.66);
   border-color:rgba(255,255,255,.96);
   box-shadow:0 10px 28px rgba(56,73,62,.08),inset 0 1px 0 #fff;
   backdrop-filter:blur(20px) saturate(160%);
   -webkit-backdrop-filter:blur(20px) saturate(160%);
 }
-:root:not([data-theme="dark"]) .btn.secondary,
-:root:not([data-theme="dark"]) .btn.ghost{
+:root[data-theme-mode="light"] .btn.secondary,
+:root[data-theme-mode="light"] .btn.ghost{
   background:rgba(255,255,255,.62);
   border-color:rgba(255,255,255,.95);
   box-shadow:0 5px 16px rgba(56,73,62,.07),inset 0 1px 0 #fff;
 }
-:root:not([data-theme="dark"]) .sidebar nav button.active{
+:root[data-theme-mode="light"] .sidebar nav button.active{
   background:rgba(255,255,255,.78);
   border:1px solid rgba(255,255,255,.95);
   color:var(--ink);
   box-shadow:0 5px 18px rgba(56,73,62,.09),inset 0 1px 0 #fff;
 }
-:root:not([data-theme="dark"]) .sidebar nav button.active .sidebar-icon{color:var(--ink)}
+:root[data-theme-mode="light"] .sidebar nav button.active .sidebar-icon{color:var(--ink)}
+
+
+/* Dark-mode glass and palette-aware background */
+:root[data-theme-mode="dark"]{
+  --glass-fill:rgba(30,34,38,.58);
+  --glass-fill-strong:rgba(25,29,33,.76);
+  --glass-border:color-mix(in srgb,var(--theme-accent) 28%,rgba(255,255,255,.16));
+  --glass-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09);
+}
+:root[data-theme-mode="dark"] body{
+  background:
+    radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--theme-accent) 22%,transparent),transparent 44%),
+    radial-gradient(ellipse at 88% 18%,color-mix(in srgb,var(--theme-accent) 14%,transparent),transparent 42%),
+    linear-gradient(135deg,color-mix(in srgb,var(--bg) 90%,var(--theme-accent)),var(--bg) 58%,color-mix(in srgb,var(--bg) 92%,black));
+  background-attachment:fixed;
+}
+:root[data-theme-mode="dark"] .panel,
+:root[data-theme-mode="dark"] .stats article,
+:root[data-theme-mode="dark"] .task-card,
+:root[data-theme-mode="dark"] .history>div,
+:root[data-theme-mode="dark"] .lesson,
+:root[data-theme-mode="dark"] .schedule-summary article,
+:root[data-theme-mode="dark"] .material-row,
+:root[data-theme-mode="dark"] .admin-online-user,
+:root[data-theme-mode="dark"] .duties-mode-card,
+:root[data-theme-mode="dark"] .install-status,
+:root[data-theme-mode="dark"] .attendance-report-toolbar,
+:root[data-theme-mode="dark"] .attendance-register,
+:root[data-theme-mode="dark"] .attendance-lesson-card,
+:root[data-theme-mode="dark"] .attendance-person-row,
+:root[data-theme-mode="dark"] .attendance-subpart,
+:root[data-theme-mode="dark"] .attendance-part-tab{
+  background:var(--glass-fill);
+  border-color:var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  backdrop-filter:blur(22px) saturate(145%);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+:root[data-theme-mode="dark"] .sidebar,
+:root[data-theme-mode="dark"] .mobile-head,
+:root[data-theme-mode="dark"] .group-box{
+  background:var(--glass-fill-strong);
+  border-color:var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  backdrop-filter:blur(26px) saturate(150%);
+  -webkit-backdrop-filter:blur(26px) saturate(150%);
+}
+:root[data-theme-mode="dark"] .btn.secondary,
+:root[data-theme-mode="dark"] .btn.ghost{
+  background:var(--glass-fill);
+  border-color:var(--glass-border);
+  color:var(--ink);
+}
+:root[data-theme-mode="dark"] .sidebar nav button.active{
+  background:color-mix(in srgb,var(--theme-accent) 24%,var(--glass-fill-strong));
+  color:var(--ink);
+  border:1px solid var(--glass-border);
+}
+:root[data-theme-mode="dark"] .sidebar nav button.active .sidebar-icon{color:var(--ink)}
