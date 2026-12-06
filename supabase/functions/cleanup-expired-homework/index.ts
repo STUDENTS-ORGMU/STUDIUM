@@ -13,19 +13,24 @@ function lessonExpiry(task: Record<string, unknown>): number | null {
   const renderedUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
   return localUtc - (renderedUtc - localUtc) + 7 * 86400000;
 }
+function collectStoragePaths(value: unknown, output: Set<string>) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) { for (const item of value) collectStoragePaths(item, output); return; }
+  const record = value as Record<string, unknown>;
+  if (typeof record.storagePath === "string" && record.storagePath) output.add(record.storagePath);
+  for (const nested of Object.values(record)) collectStoragePaths(nested, output);
+}
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  const supplied = req.headers.get("x-studium-cron-secret") ?? "";
-  const { data: authorized, error: authError } = await supabase.rpc("studium_verify_homework_cleanup_secret", { p_secret: supplied });
+  const { data: authorized, error: authError } = await supabase.rpc("studium_verify_homework_cleanup_secret", { p_secret: req.headers.get("x-studium-cron-secret") ?? "" });
   if (authError || authorized !== true) return new Response("Unauthorized", { status: 401 });
   const { data: tasks, error } = await supabase.from("group_records").select("group_id,record_id,data").eq("collection_name", "tasks");
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  let deletedTasks = 0, deletedFiles = 0, deletedProgress = 0;
+  let deletedTasks = 0, deletedFiles = 0, deletedProgress = 0, deletedOrphans = 0;
   const failures: string[] = [];
   for (const row of tasks ?? []) {
-    const expires = lessonExpiry(row.data ?? {});
-    if (!expires || expires > Date.now()) continue;
-    const paths = [...new Set((Array.isArray(row.data?.attachments) ? row.data.attachments : []).map((f: Record<string, unknown>) => f?.storagePath).filter((p: unknown): p is string => typeof p === "string" && p.length > 0))];
+    if (!row.data || !lessonExpiry(row.data) || lessonExpiry(row.data)! > Date.now()) continue;
+    const paths = [...new Set((Array.isArray(row.data.attachments) ? row.data.attachments : []).map((f: Record<string, unknown>) => f?.storagePath).filter((p: unknown): p is string => typeof p === "string" && p.length > 0))];
     if (paths.length) {
       const { error: storageError } = await supabase.storage.from("group-materials").remove(paths);
       if (storageError) { failures.push(row.record_id + ": storage: " + storageError.message); continue; }
@@ -42,5 +47,26 @@ Deno.serve(async (req: Request) => {
     if (deleteError) { failures.push(row.record_id + ": task delete: " + deleteError.message); continue; }
     deletedTasks++;
   }
-  return Response.json({ deletedTasks, deletedFiles, deletedProgress, failures });
+
+  // Also purge stale orphaned homework uploads, but never touch a file still referenced by any record.
+  const { data: allRecords, error: recordsError } = await supabase.from("group_records").select("data");
+  if (recordsError) failures.push("orphan scan records: " + recordsError.message);
+  else {
+    const referenced = new Set<string>();
+    for (const record of allRecords ?? []) collectStoragePaths(record.data, referenced);
+    const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data: objects, error: objectsError } = await supabase.from("objects").select("name,created_at")
+      .eq("bucket_id", "group-materials").lt("created_at", cutoff);
+    if (objectsError) failures.push("orphan scan storage: " + objectsError.message);
+    else {
+      const stale = (objects ?? []).filter(object => object.name.split("/")[1] === "homework" && !referenced.has(object.name)).map(object => object.name);
+      for (let i = 0; i < stale.length; i += 100) {
+        const batch = stale.slice(i, i + 100);
+        const { error: removeError } = await supabase.storage.from("group-materials").remove(batch);
+        if (removeError) failures.push("orphan file batch: " + removeError.message);
+        else deletedOrphans += batch.length;
+      }
+    }
+  }
+  return Response.json({ deletedTasks, deletedFiles, deletedProgress, deletedOrphans, failures });
 });
