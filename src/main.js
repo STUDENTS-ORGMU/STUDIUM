@@ -1332,7 +1332,7 @@ async function toggleDutyMark(userId) {
   const config = structuredClone(state.dutyConfig);
   const queue = config.queues?.[state.selectedDutyKey];
   if (!queue) return;
-  const members = state.groupMembers.filter(item => !isAttendanceExcludedMember(item));
+  const members = state.groupMembers;
   const ids = new Set(queue.completedIds || []);
   if (ids.has(userId)) ids.delete(userId); else ids.add(userId);
   queue.completedIds = [...ids];
