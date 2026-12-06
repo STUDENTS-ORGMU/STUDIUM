@@ -98,7 +98,9 @@ const state = {
   deadlineMonth: today().slice(0, 7),
   selectedDeadlineDate: today(),
   dutyConfig: null,
-  selectedDutyKey: 'weekly'
+  selectedDutyKey: 'weekly',
+  installPrompt: null,
+  installPlatform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android'
 };
 
 function notify(message, kind = 'info') {
@@ -758,7 +760,8 @@ function sidebarIcon(name) {
     duties: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M8 10l1.5 1.5L12 9M14 10h2M8 16l1.5 1.5L12 15M14 16h2"/>',
     library: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 6h16M8 10h8M8 14h8"/>',
     manage: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.2a5.5 5.5 0 0 1 11 0V19z"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2a4.5 4.5 0 0 1 4 4.5v.3h-3.2"/>',
-    appearance: '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3c0-5.1-4-9.2-9-9.2Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/>'
+    appearance: '<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3c0-5.1-4-9.2-9-9.2Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/>',
+    install: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/>'
   };
   return '<svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
 }
@@ -814,10 +817,10 @@ function renderWorkspace() {
     navButton('library', 'library', 'Материалы'),
     navButton('manage', 'manage', 'Группа')
   ].join('');
-  const settingsTab = navButton('appearance', 'appearance', 'Оформление');
+  const settingsTabs = [navButton('appearance', 'appearance', 'Оформление'), navButton('install', 'install', 'Установить приложение')].join('');
   const adminTab = state.isAdmin ? navButton('admin', 'manage', 'Администрирование') : '';
 
-  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><div class="sidebar-brand-row"><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a><button type="button" class="support-trigger" data-action="support" aria-label="Поддержка" title="Поддержка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a2 2 0 0 0 2 2h2v-7H5a7 7 0 0 1 14 0h-2v7h2a2 2 0 0 0 2-2v-6a9 9 0 0 0-9-9Z"/><path d="M17 20c-1 1-2.5 1.5-5 1.5"/></svg></button></div><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div>' + (adminTab ? '<div class="nav-section admin-nav-section"><small>СИСТЕМА</small>' + adminTab + '</div>' : '') + '<div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTab + '</div></nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost mobile-menu-button" data-action="menu" aria-label="Открыть меню"><span aria-hidden="true">☰</span></button><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a></header><div class="content">' + renderCurrentTab() + '</div></main></div>');
+  frame('<div class="layout"><button type="button" class="sidebar-backdrop" data-action="close-menu" aria-label="Закрыть меню"></button><aside class="sidebar"><div class="sidebar-brand-row"><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a><button type="button" class="support-trigger" data-action="support" aria-label="Поддержка" title="Поддержка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9v6a2 2 0 0 0 2 2h2v-7H5a7 7 0 0 1 14 0h-2v7h2a2 2 0 0 0 2-2v-6a9 9 0 0 0-9-9Z"/><path d="M17 20c-1 1-2.5 1.5-5 1.5"/></svg></button></div><div class="group-box"><div class="group-box-heading"><small>ТВОЯ ГРУППА</small></div><strong>' + esc(state.group.name) + '</strong><div class="group-box-meta"><span>' + (leader ? 'Староста' : 'Студент') + '</span><span>' + groupMemberCount + ' участн.</span></div></div><nav><div class="nav-section"><small>ОСНОВНОЕ</small>' + mainTabs + '</div><div class="nav-section"><small>УПРАВЛЕНИЕ ГРУППОЙ</small>' + groupTabs + '</div>' + (adminTab ? '<div class="nav-section admin-nav-section"><small>СИСТЕМА</small>' + adminTab + '</div>' : '') + '<div class="nav-section"><small>НАСТРОЙКИ</small>' + settingsTabs + '</div></nav><div class="side-user"><button type="button" class="side-user-profile" data-tab="profile">' + (state.profile?.avatarPath ? '<img class="avatar side-user-avatar-image" src="' + esc(supabase.storage.from('avatars').getPublicUrl(state.profile.avatarPath).data.publicUrl) + '" alt="Аватар профиля">' : '<span class="avatar">' + esc(name.slice(0,1).toUpperCase()) + '</span>') + '<span class="side-user-copy"><strong>' + esc(name) + '</strong><small>' + esc(state.profile?.username ? '@' + state.profile.username : '') + '</small><em>Мой профиль →</em></span></button><button class="btn ghost" data-action="logout">Выйти</button></div></aside><main class="main"><header class="mobile-head"><button class="btn ghost mobile-menu-button" data-action="menu" aria-label="Открыть меню"><span aria-hidden="true">☰</span></button><a class="wordmark brand-wordmark" href="#" aria-label="STUDIUM"><img class="brand-wordmark-image" src="./studium-wordmark.svg?v=1" alt="STUDIUM"></a></header><div class="content">' + renderCurrentTab() + '</div></main></div>');
 }
 
 function heading(eyebrow, title, subtitle, action = '') {
@@ -1369,6 +1372,7 @@ async function toggleDutyMark(userId) {
 function renderCurrentTab() {
   if (state.tab === 'admin' && state.isAdmin) return renderAdminPanel();
   if (state.tab === 'appearance') return renderAppearance();
+  if (state.tab === 'install') return renderInstallApp();
   if (state.tab === 'inbox') return renderInbox();
   if (state.tab === 'profile') return renderProfile();
   if (state.tab === 'deadlines') return renderDeadlines();
@@ -1434,6 +1438,21 @@ function renderAppearance() {
       '<span class="theme-check">' + (state.theme === theme.id ? '✓' : '') + '</span>' +
     '</button>').join('') +
     '</section><p class="muted theme-footnote" spellcheck="false">Светлый или тёмный режим можно менять независимо от палитры. Оба параметра сохраняются в профиле Supabase и применяются на других устройствах.</p>';
+}
+
+function renderInstallApp() {
+  const ios = state.installPlatform === 'ios';
+  const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  return heading('НАСТРОЙКИ', 'Установить приложение', 'Добавь STUDIUM на главный экран телефона для быстрого доступа.') +
+    '<section class="install-app-panel panel">' +
+    '<div class="install-platform-tabs" role="group" aria-label="Выбери тип телефона">' +
+    '<button type="button" class="' + (ios ? 'active' : '') + '" data-install-platform="ios">iPhone · iOS</button>' +
+    '<button type="button" class="' + (!ios ? 'active' : '') + '" data-install-platform="android">Android</button></div>' +
+    (installed ? '<div class="install-status"><strong>STUDIUM уже установлено</strong><p>Открывай приложение с главного экрана телефона.</p></div>' : ios ?
+      '<div class="install-instructions"><div class="install-step"><span>1</span><p>Открой STUDIUM в браузере <strong>Safari</strong> на iPhone.</p></div><div class="install-step"><span>2</span><p>Нажми кнопку <strong>«Поделиться»</strong> внизу экрана Safari.</p></div><div class="install-step"><span>3</span><p>Прокрути меню и выбери <strong>«На экран Домой»</strong>.</p></div><div class="install-step"><span>4</span><p>Нажми <strong>«Добавить»</strong> в правом верхнем углу.</p></div><p class="install-note">Важно: установка на iPhone выполняется через Safari. В других браузерах этот пункт может быть недоступен.</p></div>' :
+      '<div class="install-instructions"><div class="install-step"><span>1</span><p>Открой STUDIUM в <strong>Google Chrome</strong> на Android.</p></div><div class="install-step"><span>2</span><p>Нажми <strong>«Установить приложение»</strong> или открой меню браузера ⋮ и выбери <strong>«Установить приложение»</strong> / <strong>«Добавить на главный экран»</strong>.</p></div><div class="install-step"><span>3</span><p>Подтверди установку. Значок STUDIUM появится на главном экране.</p></div>' +
+      (state.installPrompt ? '<button type="button" class="btn primary install-now-button" data-action="install-app-now">Установить STUDIUM</button>' : '<p class="install-note">Если кнопка установки не появилась, открой меню Chrome ⋮ и выбери «Установить приложение» или «Добавить на главный экран».</p>') + '</div>') +
+    '</section>';
 }
 
 function renderProfile() {
@@ -3736,6 +3755,16 @@ function bindEvents() {
     }
     if (button.dataset.mode) return renderAuth(button.dataset.mode);
     if (button.dataset.themeChoice) return saveAppearance({ theme: button.dataset.themeChoice });
+    if (button.dataset.installPlatform) { state.installPlatform = button.dataset.installPlatform; return renderWorkspace(); }
+    if (button.dataset.action === 'install-app-now') {
+      if (!state.installPrompt) return notify('Открой меню браузера и выбери установку приложения.', 'info');
+      const promptEvent = state.installPrompt;
+      state.installPrompt = null;
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+      renderWorkspace();
+      return;
+    }
     if (button.dataset.themeMode) return saveAppearance({ mode: button.dataset.themeMode });
     if (button.dataset.inboxFilter) { state.inboxFilter = button.dataset.inboxFilter; return refreshActiveTab(); }
     if (button.dataset.readersToggle) {
@@ -4160,6 +4189,16 @@ async function doSignOut() {
     notify(error.message || 'Не удалось выйти.', 'error');
   } finally { setBusy(false); }
 }
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  state.installPrompt = event;
+  if (state.user && state.tab === 'install') refreshActiveTab();
+});
+window.addEventListener('appinstalled', () => {
+  state.installPrompt = null;
+  if (state.user && state.tab === 'install') refreshActiveTab();
+});
 
 function start() {
   applyTheme(state.theme);
