@@ -1269,6 +1269,15 @@ async function submitAnnouncement(form) {
 function dutyLessonLabel(lesson) {
   return lesson.subject || 'Пара';
 }
+function uniqueDutyLessons(lessons) {
+  const seen = new Set();
+  return lessons.filter(lesson => {
+    const key = String(lesson.subject || '').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g, ' ');
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 function dutyQueues(config = state.dutyConfig) {
   if (!config) return [];
   const keys = config.mode === 'weekly' ? ['weekly'] : (config.selectedLessonIds || []);
@@ -1282,13 +1291,13 @@ function renderDuties() {
   const config = state.dutyConfig;
   if (!config) {
     if (!isLeader) return heading('ГРУППА', 'Дежурства', 'Староста ещё не настроил очередь дежурств.') + empty('Ожидаем настройки', 'Когда староста выберет формат, здесь появятся таблицы дежурств.');
-    const lessons = state.lessons.filter(item => item.lessonType !== 'lecture');
+    const lessons = uniqueDutyLessons(state.lessons.filter(item => item.lessonType !== 'lecture'));
     return heading('ГРУППА', 'Дежурства', 'Выбери, как будет организована очередь в вашей группе.') +
       '<section class="panel duties-setup"><p class="eyebrow">ШАГ 1 · ФОРМАТ</p><div class="duties-mode-grid">' +
       '<button class="duties-mode-card" data-duty-mode="weekly"><strong>По неделям</strong><span>Одна общая очередь для всей группы. Новый круг начинается после отметки всех студентов.</span></button>' +
       '<button class="duties-mode-card" data-duty-mode="lessons"><strong>По отдельным парам</strong><span>Самостоятельная очередь для каждой выбранной пары из расписания.</span></button></div>' +
       '<div class="duties-lesson-picker" hidden><p class="eyebrow">ШАГ 2 · ВЫБЕРИ ПАРЫ</p>' +
-      (lessons.length ? lessons.map(item => '<label class="duties-lesson-option"><input type="checkbox" value="' + esc(item.id) + '" data-duty-lesson><span><strong>' + esc(item.subject || 'Пара') + '</strong><small>' + esc(dutyLessonLabel(item)) + '</small></span></label>').join('') : '<p class="muted">В расписании пока нет практических занятий или семинаров. Добавь их в разделе «Расписание и ДЗ».</p>') +
+      (lessons.length ? lessons.map(item => '<label class="duties-lesson-option"><input type="checkbox" value="' + esc(item.id) + '" data-duty-lesson><span><strong>' + esc(item.subject || 'Пара') + '</strong></span></label>').join('') : '<p class="muted">В расписании пока нет практических занятий или семинаров. Добавь их в разделе «Расписание и ДЗ».</p>') +
       '<button class="btn primary" data-action="save-duty-setup" disabled>Сохранить настройки</button></div></section>';
   }
   const queues = dutyQueues();
