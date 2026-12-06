@@ -96,7 +96,9 @@ const state = {
   collectionCache: new Map(),
   groupMembersLoaded: false,
   deadlineMonth: today().slice(0, 7),
-  selectedDeadlineDate: today()
+  selectedDeadlineDate: today(),
+  dutyConfig: null,
+  selectedDutyKey: 'weekly'
 };
 
 function notify(message, kind = 'info') {
@@ -673,6 +675,15 @@ async function ensureTabData(tab = state.tab) {
     } else state.attendanceRecords = [];
     jobs.push(loadGroupMembers());
   }
+  if (tab === 'duties') {
+    jobs.push(loadGroupMembers());
+    add('lessons', query(lessonsRef, orderBy('weekday', 'asc'), orderBy('weekNumber', 'asc'), orderBy('startsAt', 'asc')), 'Расписание для дежурств',
+      snapshot => { state.lessons = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
+    jobs.push((async () => {
+      const snap = await getDoc(groupDocument('duties', 'config'));
+      state.dutyConfig = snap.exists() ? snap.data() : null;
+    })());
+  }
   if (tab === 'library') {
     add('materials', query(materialsRef, orderBy('createdAt', 'desc')), 'Материалы группы',
       snapshot => { state.materials = snapshot.docs.map(item => ({ id: item.id, ...item.data() })); });
@@ -791,6 +802,7 @@ function renderWorkspace() {
   const groupTabs = [
     ...(leader ? [navButton('moderation', 'moderation', 'Одобрение ДЗ' + (state.suggestions.filter(item => item.status === 'pending').length ? '<b>' + state.suggestions.filter(item => item.status === 'pending').length + '</b>' : ''))] : []),
     navButton('attendance', 'attendance', 'Посещаемость'),
+    navButton('duties', 'attendance', 'Дежурства'),
     navButton('library', 'library', 'Материалы'),
     navButton('manage', 'manage', 'Группа')
   ].join('');
@@ -1253,6 +1265,91 @@ async function submitAnnouncement(form) {
   }
 }
 
+
+function dutyLessonLabel(lesson) {
+  const days = ['','Пн','Вт','Ср','Чт','Пт','Сб'];
+  return (lesson.subject || 'Пара') + ' · ' + (days[Number(lesson.weekday)] || '') + ' ' + (lesson.startsAt || '');
+}
+function dutyQueues(config = state.dutyConfig) {
+  if (!config) return [];
+  const keys = config.mode === 'weekly' ? ['weekly'] : (config.selectedLessonIds || []);
+  return keys.map(key => {
+    const lesson = state.lessons.find(item => item.id === key);
+    return { key, label: key === 'weekly' ? 'Общая очередь' : (lesson ? dutyLessonLabel(lesson) : 'Пара из расписания'), data: config.queues?.[key] || { round: 1, completedIds: [], history: [] } };
+  });
+}
+function renderDuties() {
+  const isLeader = state.role === 'leader';
+  const config = state.dutyConfig;
+  if (!config) {
+    if (!isLeader) return heading('ГРУППА', 'Дежурства', 'Староста ещё не настроил очередь дежурств.') + empty('Ожидаем настройки', 'Когда староста выберет формат, здесь появятся таблицы дежурств.');
+    const lessons = state.lessons.filter(item => item.lessonType !== 'lecture');
+    return heading('ГРУППА', 'Дежурства', 'Выбери, как будет организована очередь в вашей группе.') +
+      '<section class="panel duties-setup"><p class="eyebrow">ШАГ 1 · ФОРМАТ</p><div class="duties-mode-grid">' +
+      '<button class="duties-mode-card" data-duty-mode="weekly"><strong>По неделям</strong><span>Одна общая очередь для всей группы. Новый круг начинается после отметки всех студентов.</span></button>' +
+      '<button class="duties-mode-card" data-duty-mode="lessons"><strong>По отдельным парам</strong><span>Самостоятельная очередь для каждой выбранной пары из расписания.</span></button></div>' +
+      '<div class="duties-lesson-picker" hidden><p class="eyebrow">ШАГ 2 · ВЫБЕРИ ПАРЫ</p>' +
+      (lessons.length ? lessons.map(item => '<label class="duties-lesson-option"><input type="checkbox" value="' + esc(item.id) + '" data-duty-lesson><span><strong>' + esc(item.subject || 'Пара') + '</strong><small>' + esc(dutyLessonLabel(item)) + '</small></span></label>').join('') : '<p class="muted">В расписании пока нет практических занятий или семинаров. Добавь их в разделе «Расписание и ДЗ».</p>') +
+      '<button class="btn primary" data-action="save-duty-setup" disabled>Сохранить настройки</button></div></section>';
+  }
+  const queues = dutyQueues();
+  if (!queues.length) return heading('ГРУППА', 'Дежурства', 'Настройки очереди не содержат выбранных пар.') + empty('Нет выбранных пар', 'Староста может изменить настройки дежурств.');
+  if (!queues.some(item => item.key === state.selectedDutyKey)) state.selectedDutyKey = queues[0].key;
+  const active = queues.find(item => item.key === state.selectedDutyKey) || queues[0];
+  const members = state.groupMembers.filter(item => !isAttendanceExcludedMember(item));
+  const completed = new Set(active.data.completedIds || []);
+  const history = active.data.history || [];
+  const tabs = queues.map(item => '<button class="duties-tab ' + (item.key === active.key ? 'active' : '') + '" data-duty-select="' + esc(item.key) + '">' + esc(item.label) + '</button>').join('');
+  const rows = members.map((member, index) => {
+    const name = member.reactionDisplayName || member.displayName || member.fullName || 'Участник';
+    const checked = completed.has(member.id);
+    return '<div class="duties-student-row"><span class="duties-student-index">' + (index + 1) + '</span><strong>' + esc(name) + '</strong>' +
+      (isLeader ? '<button class="duties-check ' + (checked ? 'checked' : '') + '" data-duty-toggle="' + esc(member.id) + '" aria-pressed="' + checked + '" title="' + (checked ? 'Снять отметку' : 'Отметить дежурство') + '">' + (checked ? '✓' : '') + '</button>' : '<span class="duties-read-check ' + (checked ? 'checked' : '') + '">' + (checked ? '✓' : '—') + '</span>') + '</div>';
+  }).join('');
+  const doneCount = members.filter(item => completed.has(item.id)).length;
+  return heading('ГРУППА', 'Дежурства', 'Отмечать выполненное дежурство может только староста.') +
+    '<section class="duties-panel panel"><div class="duties-tabs">' + tabs + '</div><div class="duties-round-head"><div><p class="eyebrow">ТЕКУЩИЙ КРУГ</p><h2>' + active.data.round + ' круг</h2></div><strong>' + doneCount + ' из ' + members.length + '</strong></div>' +
+    '<div class="duties-progress"><span style="width:' + (members.length ? Math.round(doneCount / members.length * 100) : 0) + '%"></span></div>' +
+    '<div class="duties-table-head"><span>№</span><span>Студент</span><span>Отметка</span></div><div class="duties-student-list">' + (rows || '<p class="muted">В группе пока нет студентов.</p>') + '</div>' +
+    (doneCount === members.length && members.length ? '<p class="notice">Все студенты отмечены. Следующий круг начнётся автоматически при следующем обновлении.</p>' : '') +
+    '<section class="duties-history"><h3>История кругов</h3>' + (history.length ? history.slice().reverse().map(round => '<details class="duties-history-item"><summary>' + round.round + ' круг · ' + (round.completedAt ? dateText(round.completedAt) : 'завершён') + ' · ' + (round.names || []).length + ' отметок</summary><p>' + esc((round.names || []).join(', ')) + '</p></details>').join('') : '<p class="muted">Завершённых кругов пока нет.</p>') + '</section>' +
+    (isLeader ? '<button class="btn ghost duties-edit" data-action="reset-duty-setup">Изменить формат и пары</button>' : '') + '</section>';
+}
+async function saveDutySetup(mode, lessonIds = []) {
+  if (state.role !== 'leader') return;
+  const keys = mode === 'weekly' ? ['weekly'] : lessonIds;
+  if (!keys.length) return notify('Выбери хотя бы одну пару.', 'error');
+  const queues = Object.fromEntries(keys.map(key => [key, { round: 1, completedIds: [], history: [] }]));
+  const config = { mode, selectedLessonIds: mode === 'lessons' ? keys : [], queues, updatedAt: new Date().toISOString() };
+  await setDoc(groupDocument('duties', 'config'), config);
+  state.dutyConfig = config;
+  state.selectedDutyKey = keys[0];
+  renderWorkspace();
+  notify('Настройки дежурств сохранены.', 'success');
+}
+async function toggleDutyMark(userId) {
+  if (state.role !== 'leader' || !state.dutyConfig) return;
+  const config = structuredClone(state.dutyConfig);
+  const queue = config.queues?.[state.selectedDutyKey];
+  if (!queue) return;
+  const members = state.groupMembers.filter(item => !isAttendanceExcludedMember(item));
+  const ids = new Set(queue.completedIds || []);
+  if (ids.has(userId)) ids.delete(userId); else ids.add(userId);
+  queue.completedIds = [...ids];
+  if (members.length && members.every(item => ids.has(item.id))) {
+    queue.history = [...(queue.history || []), {
+      round: queue.round, completedAt: new Date().toISOString(),
+      names: members.map(item => item.reactionDisplayName || item.displayName || item.fullName || 'Участник')
+    }];
+    queue.round = Number(queue.round || 1) + 1;
+    queue.completedIds = [];
+  }
+  config.updatedAt = new Date().toISOString();
+  await setDoc(groupDocument('duties', 'config'), config);
+  state.dutyConfig = config;
+  renderWorkspace();
+}
+
 function renderCurrentTab() {
   if (state.tab === 'admin' && state.isAdmin) return renderAdminPanel();
   if (state.tab === 'appearance') return renderAppearance();
@@ -1262,6 +1359,7 @@ function renderCurrentTab() {
   if (state.tab === 'tasks' || state.tab === 'schedule') return renderSchedule();
   if (state.tab === 'moderation' && state.role === 'leader') return renderModeration();
   if (state.tab === 'attendance') return renderAttendance();
+  if (state.tab === 'duties') return renderDuties();
   if (state.tab === 'library') return renderLibrary();
   if (state.tab === 'makeups') return renderMakeups();
   if (state.tab === 'manage') return renderManage();
@@ -3654,6 +3752,29 @@ function bindEvents() {
       return;
     }
     if (button.dataset.tab) { state.tab = button.dataset.tab; if (state.tab === 'inbox') { state.popupNotification = null; clearTimeout(state.notificationPopupTimer); } document.querySelector('.sidebar')?.classList.remove('open'); try { await ensureTabData(state.tab); renderWorkspace(); } catch (error) { notify(error.message || 'Не удалось загрузить раздел.', 'error'); } return; }
+
+    if (button.dataset.dutyMode) {
+      if (state.role !== 'leader') return;
+      if (button.dataset.dutyMode === 'weekly') return saveDutySetup('weekly');
+      const picker = root.querySelector('.duties-lesson-picker');
+      if (picker) picker.hidden = false;
+      button.classList.add('selected');
+      return;
+    }
+    if (button.dataset.action === 'save-duty-setup') {
+      const selected = [...root.querySelectorAll('[data-duty-lesson]:checked')].map(input => input.value);
+      try { await saveDutySetup('lessons', selected); } catch (error) { notify(error.message || 'Не удалось сохранить настройки.', 'error'); }
+      return;
+    }
+    if (button.dataset.dutySelect) { state.selectedDutyKey = button.dataset.dutySelect; return renderWorkspace(); }
+    if (button.dataset.dutyToggle) {
+      try { await toggleDutyMark(button.dataset.dutyToggle); } catch (error) { notify(error.message || 'Не удалось сохранить отметку.', 'error'); }
+      return;
+    }
+    if (button.dataset.action === 'reset-duty-setup' && state.role === 'leader') {
+      if (!confirm('Изменить формат дежурств? Текущая история будет сохранена только если оставить прежние настройки.')) return;
+      state.dutyConfig = null; renderWorkspace(); return;
+    }
     if (button.dataset.action === 'support') {
       if (root.querySelector('.support-overlay')) return root.querySelector('.support-overlay').remove();
       const overlay = document.createElement('div');
