@@ -1,5 +1,4 @@
 import { supabase } from './supabase.js';
-import { offlineGet, offlineSet } from './offline-cache.js';
 
 const ref = (kind, path) => ({ __ref: true, kind, path });
 const pathOf = parts => parts.filter(Boolean).join('/');
@@ -84,43 +83,18 @@ async function readCollection(source, constraints = []) {
   }
   return rows;
 }
-async function offlineScope() {
-  try {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.user?.id || 'anonymous';
-  } catch { return 'anonymous'; }
-}
-const snapshotResult = rows => {
-  const docs = rows.map(x => snap(x.id, x.data, x.ref));
-  return { docs, empty: docs.length === 0, size: docs.length, forEach: fn => docs.forEach(fn) };
-};
 export async function getDoc(documentRef) {
-  const key = 'user:' + await offlineScope() + ':doc:' + documentRef.path;
-  try {
-    const data = await readOne(documentRef.path);
-    await offlineSet(key, { data, exists: data !== null });
-    return snap(parse(documentRef.path).at(-1), data, documentRef);
-  } catch (error) {
-    const cached = await offlineGet(key);
-    if (cached) { window.dispatchEvent(new Event('studium:offline-cache-hit')); return snap(parse(documentRef.path).at(-1), cached.exists ? cached.data : null, documentRef); }
-    throw error;
-  }
+  const data = await readOne(documentRef.path);
+  return snap(parse(documentRef.path).at(-1), data, documentRef);
 }
 export async function getDocs(input) {
   const source = input.__query ? input.source : input;
   const constraints = input.__query ? input.constraints : [];
-  const cacheKey = 'user:' + await offlineScope() + ':collection:' + source.path + ':' + JSON.stringify(constraints);
-  try {
-    const rows = await readCollection(source, constraints);
-    const cachedRows = rows.map(row => ({ id: row.id, data: row, ref: doc(db, ...parse(source.path), row.id) }));
-    await offlineSet(cacheKey, cachedRows);
-    return snapshotResult(cachedRows);
-  } catch (error) {
-    const cached = await offlineGet(cacheKey);
-    if (cached) { window.dispatchEvent(new Event('studium:offline-cache-hit')); return snapshotResult(cached); }
-    throw error;
-  }
+  const rows = await readCollection(source, constraints);
+  const docs = rows.map(row => snap(row.id, row, doc(db, ...parse(source.path), row.id)));
+  return { docs, empty: docs.length === 0, size: docs.length, forEach: fn => docs.forEach(fn) };
 }
+
 async function writeOne(documentRef, data, mode='set', merge=false) {
   const p=parse(documentRef.path), id=p.at(-1), payload={...data};
   if(p[0]==='groups'&&p.length===2){
