@@ -3803,3 +3803,19 @@ html .student-attendance-page .attendance-choice{
 .duties-history-item summary{cursor:pointer;font-weight:600}.duties-history-item p{color:var(--muted);line-height:1.6}
 .duties-edit{margin-top:22px}
 @media(max-width:600px){.duties-mode-grid{grid-template-columns:1fr}.duties-panel,.duties-setup{padding:17px}.duties-student-row{grid-template-columns:28px minmax(0,1fr) 48px;padding-inline:5px}}
+
+/* App installation settings */
+.install-app-panel{margin-top:22px;padding:24px}
+.install-platform-tabs{display:flex;gap:8px;padding:5px;border-radius:14px;background:var(--soft);width:max-content;max-width:100%;margin-bottom:26px}
+.install-platform-tabs button{border:0;border-radius:10px;padding:11px 18px;background:transparent;color:var(--muted);font-size:13px;font-weight:600}
+.install-platform-tabs button.active{background:var(--paper);color:var(--ink);box-shadow:0 2px 8px #0000000d}
+.install-instructions{display:grid;gap:16px;max-width:680px}
+.install-step{display:flex;align-items:flex-start;gap:14px}
+.install-step>span{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:var(--soft);font-size:12px;font-weight:700}
+.install-step p{margin:4px 0 0;font-size:14px;line-height:1.65;color:var(--muted)}
+.install-step strong{color:var(--ink)}
+.install-note{margin:8px 0 0;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:12px;line-height:1.65;color:var(--muted)}
+.install-now-button{margin-top:8px;width:max-content}
+.install-status{padding:18px;border-radius:14px;background:var(--soft)}
+.install-status strong{font-size:15px}.install-status p{color:var(--muted);font-size:13px}
+@media(max-width:600px){.install-app-panel{padding:17px}.install-platform-tabs{width:100%}.install-platform-tabs button{flex:1;padding-inline:10px}}
