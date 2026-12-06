@@ -1,14 +1,12 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import "jsr:@supabase/supabase-js@2";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
-const cronSecret = Deno.env.get("STUDIUM_HOMEWORK_CLEANUP_SECRET")!;
 function lessonExpiry(task: Record<string, unknown>): number | null {
   const date = String(task.lessonDate ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const match = String(task.lessonTime ?? "").match(/^(\d{1,2}):(\d{2})/);
   const time = match ? String(match[1]).padStart(2, "0") + ":" + match[2] + ":00" : "23:59:59";
-  const [y, m, d] = date.split("-").map(Number);
-  const [h, min, sec] = time.split(":").map(Number);
+  const [y, m, d] = date.split("-").map(Number), [h, min, sec] = time.split(":").map(Number);
   const localUtc = Date.UTC(y, m - 1, d, h, min, sec);
   const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   const parts = Object.fromEntries(fmt.formatToParts(new Date(localUtc)).filter(p => p.type !== "literal").map(p => [p.type, Number(p.value)]));
@@ -17,7 +15,9 @@ function lessonExpiry(task: Record<string, unknown>): number | null {
 }
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (!cronSecret || req.headers.get("x-studium-cron-secret") !== cronSecret) return new Response("Unauthorized", { status: 401 });
+  const supplied = req.headers.get("x-studium-cron-secret") ?? "";
+  const { data: authorized, error: authError } = await supabase.rpc("studium_verify_homework_cleanup_secret", { p_secret: supplied });
+  if (authError || authorized !== true) return new Response("Unauthorized", { status: 401 });
   const { data: tasks, error } = await supabase.from("group_records").select("group_id,record_id,data").eq("collection_name", "tasks");
   if (error) return Response.json({ error: error.message }, { status: 500 });
   let deletedTasks = 0, deletedFiles = 0, deletedProgress = 0;
