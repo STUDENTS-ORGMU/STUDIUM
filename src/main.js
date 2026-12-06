@@ -4024,6 +4024,13 @@ function bindEvents() {
   });
 
   root.addEventListener('change', async event => {
+    if (event.target.matches('[data-duty-lesson]')) {
+      const saveButton = root.querySelector('[data-action="save-duty-setup"]');
+      if (saveButton) {
+        saveButton.disabled = root.querySelectorAll('[data-duty-lesson]:checked').length === 0;
+      }
+      return;
+    }
     if (event.target.dataset.avatarFor) {
       const file = event.target.files?.[0];
       const userId = event.target.dataset.avatarFor;
