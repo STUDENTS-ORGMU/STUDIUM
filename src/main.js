@@ -884,7 +884,7 @@ function renderMaterialItem(item) {
   const action = isFile
     ? '<button type="button" class="btn ghost material-open material-arrow-button" data-action="download-material" data-id="' + esc(item.id) + '"><span class="material-arrow-overlay" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="material-arrow-label">' + (canPreview ? 'Открыть' : 'Скачать') + '</span><span class="material-arrow-spacer" aria-hidden="true">' + (canPreview ? 'Открыть' : 'Скачать') + '</span></button>'
     : (safeUrl
-      ? '<a class="btn ghost material-open" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer"><span>Открыть ссылку</span>' + externalLinkIcon() + '</a>'
+      ? '<a class="btn ghost material-open material-arrow-button" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer"><span class="material-arrow-overlay" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="material-arrow-label">Открыть ссылку</span><span class="material-arrow-spacer" aria-hidden="true">Открыть ссылку</span></a>'
       : '<span class="material-invalid-link">Некорректная ссылка</span>');
   return '<article class="material-row"><span class="material-icon">' + (isFile ? '↧' : '↗') + '</span>' +
     '<div class="material-copy"><strong>' + esc(item.title) + '</strong>' +
