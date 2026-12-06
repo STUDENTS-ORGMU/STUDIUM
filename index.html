@@ -13,9 +13,25 @@
     <div id="app"><div class="boot"><img src="./studium-wordmark.svg?v=3" alt="STUDIUM" /></div></div>
     <script type="module" src="/src/main.js"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Service worker registration failed', error)));
-      }
+      // One-time cleanup of the retired STUDIUM offline cache and service worker.
+      (() => {
+        try {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(registrations =>
+              Promise.all(registrations.filter(registration =>
+                new URL(registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || location.href).pathname.endsWith('/sw.js')
+              ).map(registration => registration.unregister()))
+            ).catch(() => {});
+          }
+          if ('caches' in window) {
+            caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('studium-shell-')).map(key => caches.delete(key)))).catch(() => {});
+          }
+          if ('indexedDB' in window) {
+            const request = indexedDB.deleteDatabase('studium-offline');
+            request.onerror = () => console.warn('Could not clear old STUDIUM offline database');
+          }
+        } catch (error) { console.warn('STUDIUM offline cleanup:', error); }
+      })();
     </script>
   </body>
 </html>
