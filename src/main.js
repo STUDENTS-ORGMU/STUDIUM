@@ -764,9 +764,18 @@ async function ensureTabData(tab = state.tab) {
         state.notifications = data || [];
         state.notificationReactions = reactions || [];
         if (state.role === 'leader') {
-          const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: gid });
-          if (receiptsError) throw receiptsError;
-          state.announcementReadReceipts = receipts || [];
+          const receiptKey = 'user:' + userId + ':group:' + gid + ':announcement-receipts';
+          try {
+            const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: gid });
+            if (receiptsError) throw receiptsError;
+            state.announcementReadReceipts = receipts || [];
+            await offlineSet(receiptKey, state.announcementReadReceipts);
+          } catch (error) {
+            const cachedReceipts = await offlineGet(receiptKey);
+            if (!cachedReceipts) throw error;
+            state.announcementReadReceipts = cachedReceipts;
+            state.offline = true;
+          }
         } else state.announcementReadReceipts = [];
       }
     })());
@@ -808,9 +817,18 @@ async function loadWorkspace() {
   ) || null;
   clearTimeout(state.notificationPopupTimer);
   if (state.role === 'leader') {
-    const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
-    if (receiptsError) throw receiptsError;
-    state.announcementReadReceipts = receipts || [];
+    const receiptKey = 'user:' + state.user.uid + ':group:' + state.group.id + ':announcement-receipts';
+    try {
+      const { data: receipts, error: receiptsError } = await supabase.rpc('get_group_announcement_read_receipts', { p_group_id: state.group.id });
+      if (receiptsError) throw receiptsError;
+      state.announcementReadReceipts = receipts || [];
+      await offlineSet(receiptKey, state.announcementReadReceipts);
+    } catch (error) {
+      const cachedReceipts = await offlineGet(receiptKey);
+      if (!cachedReceipts) throw error;
+      state.announcementReadReceipts = cachedReceipts;
+      state.offline = true;
+    }
   } else state.announcementReadReceipts = [];
 }
 
