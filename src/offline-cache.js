@@ -60,3 +60,11 @@ export async function offlineDeletePrefix(prefix) {
     db.close();
   } catch (error) { console.warn('STUDIUM offline cache clear:', error); }
 }
+
+function fileKey(key) { return 'file:' + key; }
+export async function offlineFileGet(key) {
+  return offlineGet(fileKey(key));
+}
+export async function offlineFileSet(key, blob, name, type) {
+  return offlineSet(fileKey(key), { blob, name, type: type || blob?.type || 'application/octet-stream', savedAt: Date.now() });
+}
