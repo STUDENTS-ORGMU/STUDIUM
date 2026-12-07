@@ -4505,3 +4505,31 @@ input,textarea,[contenteditable="true"]{
     height:36px!important;min-height:36px!important;
   }
 }
+
+
+/* Higher-contrast send action: solid theme accent with a clear paper-plane icon. */
+.task-comment-send{
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 82%,var(--ink))!important;
+  border-radius:12px!important;
+  background:var(--theme-accent)!important;
+  color:#fff!important;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--theme-accent) 32%,transparent),inset 0 1px 0 #ffffff35!important;
+  transition:filter .18s ease,transform .18s ease,box-shadow .18s ease!important;
+}
+.task-comment-send svg{
+  width:22px!important;height:22px!important;
+  fill:#fff!important;stroke:none!important;
+  filter:drop-shadow(0 1px 1px #00000025);
+}
+.task-comment-send:hover{
+  background:var(--theme-accent)!important;
+  color:#fff!important;
+  filter:brightness(1.13)!important;
+  box-shadow:0 5px 16px color-mix(in srgb,var(--theme-accent) 42%,transparent),inset 0 1px 0 #ffffff45!important;
+  transform:translateY(-1px)!important;
+}
+.task-comment-send:active{filter:brightness(.94)!important;transform:scale(.96)!important}
