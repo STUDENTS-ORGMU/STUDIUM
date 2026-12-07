@@ -3612,7 +3612,7 @@ async function submitTaskComment(form) {
 
 async function deleteTaskComment(commentId) {
   const comment = state.taskComments.find(item => item.id === commentId);
-  if (!comment || (comment.userId !== state.user.uid && state.role !== 'leader')) return notify('Нет прав на удаление комментария.', 'error');
+  if (!comment || (comment.userId !== state.user.uid && state.role !== 'leader' && !state.isAdmin)) return notify('Нет прав на удаление комментария.', 'error');
   if (!window.confirm('Удалить комментарий?')) return;
   setBusy(true);
   try {
