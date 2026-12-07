@@ -4219,3 +4219,55 @@ button.action-button{
   .task-comment-avatar{width:34px!important;height:34px!important}
   .task-comment-body>p,.task-comment p{max-width:100%}
 }
+
+
+/* Single-line messenger composer: attach, text, send. */
+.task-comment-form{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-height:52px!important;
+  height:auto;
+  padding:7px 10px!important;
+  margin-top:14px!important;
+  border:1px solid var(--line)!important;
+  border-radius:15px!important;
+  background:var(--paper)!important;
+  box-shadow:none!important;
+}
+.task-comment-form:focus-within{
+  border-color:color-mix(in srgb,var(--theme-accent) 65%,var(--line))!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 10%,transparent)!important;
+}
+.task-comment-attach{
+  display:grid;place-items:center;flex:0 0 30px;width:30px;height:34px;
+  padding:0;border:0;background:transparent;color:var(--muted);opacity:.55;cursor:not-allowed
+}
+.task-comment-attach svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.task-comment-form textarea{
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:34px!important;
+  max-height:110px!important;
+  height:34px;
+  padding:7px 2px!important;
+  resize:vertical;
+  border:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--ink);font:500 13px/1.5 'Onest',sans-serif;
+}
+.task-comment-form textarea::placeholder{color:var(--muted);opacity:.85}
+.task-comment-send{
+  display:grid!important;place-items:center;flex:0 0 34px!important;
+  width:34px!important;height:34px!important;min-height:34px!important;
+  padding:0!important;border:0!important;border-radius:9px!important;
+  background:transparent!important;color:var(--theme-accent)!important;
+  box-shadow:none!important;transform:none!important;cursor:pointer;
+  transition:background .18s,color .18s
+}
+.task-comment-send svg{width:23px!important;height:23px!important;fill:currentColor!important;stroke:none!important}
+.task-comment-send:hover{background:color-mix(in srgb,var(--theme-accent) 12%,transparent)!important;color:var(--theme-accent)!important}
+.task-comment-composer-footer,.task-comment-hint{display:none!important}
+@media(max-width:600px){.task-comment-form{gap:7px!important;padding:6px 8px!important}.task-comment-attach{flex-basis:26px;width:26px}}
