@@ -4061,3 +4061,61 @@ button.action-button{
   .task-comment-form{grid-template-columns:minmax(0,1fr)}
   .task-comment-send{justify-self:end}
 }
+
+
+/* Compact chat-style composer inspired by the supplied reference. */
+.task-comment-form{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  margin-top:15px;
+  padding:12px 13px 10px;
+  min-height:112px;
+  border:1px solid color-mix(in srgb,var(--line) 78%,var(--theme-accent));
+  border-radius:20px;
+  background:var(--paper);
+  box-shadow:inset 0 1px 5px #00000012,0 2px 8px #0000000a;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.task-comment-form:focus-within{
+  border-color:color-mix(in srgb,var(--theme-accent) 62%,var(--line));
+  box-shadow:inset 0 1px 5px #00000012,0 0 0 3px color-mix(in srgb,var(--theme-accent) 10%,transparent),0 0 22px color-mix(in srgb,var(--theme-accent) 9%,transparent);
+}
+.task-comment-form textarea{
+  display:block;
+  width:100%;
+  min-height:52px;
+  max-height:150px;
+  padding:8px 7px 10px;
+  resize:vertical;
+  border:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--ink);
+  font:500 14px/1.5 'Onest',sans-serif;
+}
+.task-comment-form textarea::placeholder{color:var(--muted);opacity:.85}
+.task-comment-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 1px 0}
+.task-comment-composer-footer small{font-size:10px;color:var(--muted)}
+.task-comment-send{
+  display:grid;
+  place-items:center;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  border:1px solid color-mix(in srgb,var(--theme-accent) 35%,var(--line));
+  border-radius:13px;
+  background:color-mix(in srgb,var(--theme-accent) 17%,var(--paper));
+  color:var(--theme-accent);
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.task-comment-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.task-comment-send:hover{background:var(--theme-accent);border-color:var(--theme-accent);color:#fff;transform:translateY(-1px);box-shadow:0 4px 14px color-mix(in srgb,var(--theme-accent) 25%,transparent)}
+.task-comment-send:focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
+.task-comment-send:active{transform:scale(.96)}
+@media(max-width:600px){.task-comment-form{min-height:106px;border-radius:17px}.task-comment-form textarea{font-size:13px}}
