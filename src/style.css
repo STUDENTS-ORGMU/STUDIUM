@@ -4276,3 +4276,67 @@ button.action-button{
 /* Cleaner message field: no paperclip or textarea resize grip. */
 .task-comment-form textarea{resize:none!important}
 .task-comment-form textarea::-webkit-resizer{display:none}
+
+
+/* Animated, theme-aware checkboxes used consistently across STUDIUM. */
+input[type="checkbox"]{
+  -webkit-appearance:none;
+  appearance:none;
+  position:relative;
+  display:inline-grid;
+  place-content:center;
+  flex:0 0 19px;
+  width:19px;
+  height:19px;
+  margin:0;
+  padding:0;
+  border:1.5px solid var(--line);
+  border-radius:6px;
+  background:var(--paper);
+  accent-color:var(--theme-accent);
+  cursor:pointer;
+  vertical-align:middle;
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(.2,.8,.2,1);
+}
+input[type="checkbox"]::after{
+  content:"";
+  width:5px;
+  height:9px;
+  border:solid #fff;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg) scale(.25);
+  transform-origin:center;
+  opacity:0;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .14s ease;
+}
+input[type="checkbox"]:checked{
+  border-color:var(--theme-accent);
+  background:var(--theme-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 13%,transparent);
+  animation:studium-check-pop .28s cubic-bezier(.2,.8,.2,1);
+}
+input[type="checkbox"]:checked::after{
+  opacity:1;
+  transform:rotate(45deg) scale(1);
+}
+input[type="checkbox"]:hover:not(:disabled){
+  border-color:var(--theme-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--theme-accent) 10%,transparent);
+}
+input[type="checkbox"]:active:not(:disabled){transform:scale(.88)}
+input[type="checkbox"]:focus-visible{
+  outline:2px solid var(--theme-accent);
+  outline-offset:3px;
+}
+input[type="checkbox"]:disabled{opacity:.5;cursor:not-allowed}
+.check{cursor:pointer;transition:color .18s ease}
+.check:has(input:checked){color:var(--theme-accent)}
+.duties-lesson-option{cursor:pointer}
+@keyframes studium-check-pop{
+  0%{transform:scale(.82)}
+  65%{transform:scale(1.13)}
+  100%{transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+  input[type="checkbox"],input[type="checkbox"]::after{transition:none!important;animation:none!important}
+}
