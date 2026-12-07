@@ -4340,3 +4340,29 @@ input[type="checkbox"]:disabled{opacity:.5;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
   input[type="checkbox"],input[type="checkbox"]::after{transition:none!important;animation:none!important}
 }
+
+
+/* Mobile: remove the browser's default blue tap/selection flash on controls. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+::selection{
+  color:var(--ink);
+  background:color-mix(in srgb,var(--theme-accent) 28%,transparent);
+}
+button,a,.btn,.check,.check *,
+.task-card-actions,.task-card-actions *,
+.nav-item,.nav-item *,
+input[type="checkbox"],label[for]{
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+input,textarea,[contenteditable="true"]{
+  -webkit-user-select:text;
+  user-select:text;
+}
+@media(hover:none){
+  button:focus:not(:focus-visible),a:focus:not(:focus-visible){
+    outline:none;
+  }
+}
