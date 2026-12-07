@@ -4428,3 +4428,80 @@ input,textarea,[contenteditable="true"]{
     width:116px!important;min-width:116px!important;max-width:116px!important;
   }
 }
+
+
+/* Material rows: fixed action column and identical open/download button geometry. */
+.material-row{
+  display:flex!important;
+  align-items:center!important;
+}
+.material-copy{flex:1 1 auto!important;min-width:0!important}
+.material-actions{
+  flex:0 0 214px!important;
+  width:214px!important;
+  min-width:214px!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:9px!important;
+}
+.material-actions .material-open,
+.material-actions .material-open.material-arrow-button{
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 164px!important;
+  width:164px!important;
+  min-width:164px!important;
+  max-width:164px!important;
+  height:46px!important;
+  min-height:46px!important;
+  padding:0 10px!important;
+  margin:0!important;
+  justify-content:center!important;
+  align-items:center!important;
+  white-space:nowrap!important;
+}
+.material-actions .material-delete{
+  box-sizing:border-box!important;
+  flex:0 0 40px!important;
+  width:40px!important;
+  min-width:40px!important;
+  max-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  align-self:center!important;
+}
+@media(max-width:680px){
+  .material-row{
+    display:grid!important;
+    grid-template-columns:34px minmax(0,1fr) 214px!important;
+    align-items:center!important;
+    gap:10px!important;
+  }
+  .material-icon{grid-column:1}
+  .material-copy{grid-column:2}
+  .material-actions{
+    grid-column:3;
+    flex:0 0 214px!important;
+    width:214px!important;
+    min-width:214px!important;
+    flex-direction:row!important;
+    justify-content:flex-end!important;
+    align-items:center!important;
+  }
+}
+@media(max-width:420px){
+  .material-row{grid-template-columns:30px minmax(0,1fr) 174px!important;gap:7px!important}
+  .material-actions{flex-basis:174px!important;width:174px!important;min-width:174px!important;gap:6px!important}
+  .material-actions .material-open,
+  .material-actions .material-open.material-arrow-button{
+    flex-basis:132px!important;width:132px!important;min-width:132px!important;max-width:132px!important;
+    height:40px!important;min-height:40px!important;font-size:11px!important;
+  }
+  .material-actions .material-delete{
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+    height:36px!important;min-height:36px!important;
+  }
+}
