@@ -4119,3 +4119,55 @@ button.action-button{
 .task-comment-send:focus-visible{outline:2px solid var(--theme-accent);outline-offset:3px}
 .task-comment-send:active{transform:scale(.96)}
 @media(max-width:600px){.task-comment-form{min-height:106px;border-radius:17px}.task-comment-form textarea{font-size:13px}}
+
+
+/* Keep each comment's message below its author line instead of beside it. */
+.task-comment{
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) 30px!important;
+  align-items:start!important;
+  gap:10px 12px!important;
+  width:100%;
+  padding:14px 0!important;
+}
+.task-comment-avatar{grid-column:1;grid-row:1;width:36px;height:36px}
+.task-comment-body{
+  grid-column:2;
+  grid-row:1;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:0!important;
+  width:100%;
+  min-width:0;
+}
+.task-comment-meta{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:baseline!important;
+  justify-content:flex-start!important;
+  flex-wrap:wrap!important;
+  gap:5px 10px!important;
+  width:100%;
+  min-width:0;
+}
+.task-comment-meta b{display:block;max-width:100%;overflow-wrap:anywhere}
+.task-comment-meta time{display:block;white-space:nowrap}
+.task-comment-body>p,
+.task-comment p{
+  display:block!important;
+  width:100%!important;
+  max-width:100%;
+  margin:7px 0 0!important;
+  padding:0!important;
+  text-align:left!important;
+  line-height:1.55!important;
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+}
+.task-comment-delete{grid-column:3;grid-row:1;justify-self:end}
+@media(max-width:600px){
+  .task-comment{grid-template-columns:32px minmax(0,1fr) 28px!important;gap:9px!important}
+  .task-comment-avatar{width:32px;height:32px}
+}
