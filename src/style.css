@@ -4271,3 +4271,8 @@ button.action-button{
 .task-comment-send:hover{background:color-mix(in srgb,var(--theme-accent) 12%,transparent)!important;color:var(--theme-accent)!important}
 .task-comment-composer-footer,.task-comment-hint{display:none!important}
 @media(max-width:600px){.task-comment-form{gap:7px!important;padding:6px 8px!important}.task-comment-attach{flex-basis:26px;width:26px}}
+
+
+/* Cleaner message field: no paperclip or textarea resize grip. */
+.task-comment-form textarea{resize:none!important}
+.task-comment-form textarea::-webkit-resizer{display:none}
