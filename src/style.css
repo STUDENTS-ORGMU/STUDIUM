@@ -4366,3 +4366,65 @@ input,textarea,[contenteditable="true"]{
     outline:none;
   }
 }
+
+
+/* Align material action buttons consistently on narrow screens. */
+@media(max-width:520px){
+  .material-row{
+    display:grid!important;
+    grid-template-columns:34px minmax(0,1fr) 142px!important;
+    align-items:center!important;
+    gap:10px!important;
+    padding:12px!important;
+  }
+  .material-icon{grid-column:1;width:34px;height:34px;flex-basis:34px}
+  .material-copy{grid-column:2;min-width:0}
+  .material-actions{
+    grid-column:3;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    justify-self:stretch;
+    gap:7px!important;
+    width:142px;
+    min-width:0;
+  }
+  .material-actions .material-open,
+  .material-actions .material-open.material-arrow-button{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box;
+    width:142px!important;
+    min-width:142px!important;
+    max-width:142px!important;
+    min-height:42px!important;
+    height:42px!important;
+    padding:0 8px!important;
+    margin:0!important;
+    white-space:nowrap!important;
+    text-align:center;
+  }
+  .material-actions .material-delete{
+    align-self:stretch!important;
+    width:142px!important;
+    height:32px!important;
+    min-height:32px!important;
+    margin:0!important;
+  }
+}
+@media(max-width:380px){
+  .material-row{
+    grid-template-columns:30px minmax(0,1fr) 116px!important;
+    gap:7px!important;
+    padding:9px!important;
+  }
+  .material-icon{width:30px;height:30px;flex-basis:30px}
+  .material-actions{width:116px}
+  .material-actions .material-open,
+  .material-actions .material-open.material-arrow-button,
+  .material-actions .material-delete{
+    width:116px!important;min-width:116px!important;max-width:116px!important;
+  }
+}
